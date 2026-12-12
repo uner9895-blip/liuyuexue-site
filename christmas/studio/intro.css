@@ -20,3 +20,17 @@
 @media(prefers-reduced-motion:reduce){#correspondence *,#correspondence{transition-duration:.01ms!important;transition-delay:0ms!important;animation:none!important}}
 
 @media(orientation:landscape) and (max-height:510px){.cor-top{top:50%;left:4%;right:auto;width:24%;transform:translateY(-50%)}.cor-top svg,.cor-top p,.royal-kicker{display:block}.cor-top svg{width:30px;height:25px}.cor-top h1{font-size:clamp(19px,3.1vw,30px);line-height:1.1}.cor-top p{font-size:8px}.cor-stage{width:min(44vw,63dvh,310px);transform:translateY(0)}.cor-controls{left:auto;right:4%;width:24%;bottom:50%;transform:translateY(50%);gap:8px}.cor-controls #introAction{min-width:0;max-width:100%;padding:10px 13px}.cor-controls #introHint{font-size:10px;line-height:1.5;padding:0 3px}.cor-controls #introSkip{font-size:9px}.cor-body{font-size:clamp(10px,2.65dvh,13px);line-height:1.62}.cor-recipient{font-size:17px}.cor-letter-kicker,.cor-sign,.letter-crown{display:block}.letter-crown svg{width:27px;height:20px;margin:2px 0 4px}.cor-sign{margin-top:5px}.cor-inner{padding:9% 8% 7%}.cor-inner::after{bottom:2%}}
+
+/* V12: crystal snowflake detailing, airy snowfall and a smaller fawn. */
+.flake-def12{position:absolute;pointer-events:none}
+.royal-snow .fall-flake12{position:absolute;top:-40px;left:var(--x);width:var(--s);height:var(--s);color:#fff0d3;opacity:var(--o);filter:drop-shadow(0 0 4px #e8c99050);animation:flakeFall12 var(--d) var(--delay) linear infinite}
+@keyframes flakeFall12{0%{transform:translate3d(0,-15px,0) rotate(0deg)}45%{transform:translate3d(23px,50dvh,0) rotate(60deg)}100%{transform:translate3d(-17px,110dvh,0) rotate(145deg)}}
+.foil-flakes12,.paper-flakes12,.envelope-flakes12{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.foil-flakes12{color:#e6c98c;opacity:.72}.paper-flakes12{color:#b49562;opacity:.53}.envelope-flakes12{color:#e4c48b;opacity:.70;filter:drop-shadow(0 1px 0 #29101a)}
+.royal-deer.deer12{width:29%;right:-3%;bottom:-2%}
+#correspondence[data-step="cover"] .royal-deer.deer12,#correspondence[data-step="letter"] .royal-deer.deer12{width:23%;right:-5%;bottom:0}
+.snow-burst12{position:absolute;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+.snow-burst12 svg{position:absolute;left:50%;top:53%;width:var(--s);height:var(--s);color:#ffe5ae;opacity:0;filter:drop-shadow(0 0 4px #ffde9d80)}
+#correspondence[data-step="opening"] .snow-burst12 svg{animation:burst12 1.8s var(--delay) cubic-bezier(.16,.65,.35,1) both}
+@keyframes burst12{0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(.4)}15%{opacity:.95}65%{opacity:.68}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(105deg) scale(.8)}}
+@media(prefers-reduced-motion:reduce){.royal-snow .fall-flake12{animation:none;top:var(--x)}}

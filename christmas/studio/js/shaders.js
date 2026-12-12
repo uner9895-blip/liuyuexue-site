@@ -158,28 +158,34 @@
       col = mix(col, snowc, gmask);
     }
     else if(uMode == 2){
-      // ===== 星河幻境 =====
-      col = mix(vec3(0.02,0.02,0.06), vec3(0.04,0.02,0.09), uv.y);
-      vec2 c = p - vec2(0.5*asp, 0.66);
-      float a = -0.48; mat2 R = mat2(cos(a), -sin(a), sin(a), cos(a));
-      vec2 q = R*c;
-      float band = exp(-q.y*q.y/0.022);
-      float neb = fbm(q*3.2 + vec2(t*0.006, 0.0));
-      float neb2 = fbm(q*6.0 - vec2(0.0, t*0.004) + 4.0);
-      vec3 nc = mix(vec3(0.32,0.12,0.50), vec3(0.85,0.33,0.55), smoothstep(0.35, 0.75, neb));
-      nc = mix(nc, vec3(0.15,0.55,0.8), smoothstep(0.5, 0.8, neb2)*0.6);
-      col += nc*band*neb*0.75;
-      col += vec3(1.0,0.85,0.75)*band*band*smoothstep(0.45,0.8,neb2)*0.2;
-      float dust = smoothstep(0.45, 0.7, fbm(q*vec2(9.0, 22.0)+1.0));
-      col *= 1.0 - dust*band*0.65;
-      col += starsAll(p, t, 1.0 + band*1.5);
-      col += vec3(0.9,0.8,1.0)*starField(p+2.0, 260.0, 0.86, t)*band*0.7;
-      col += vec3(0.32,0.2,0.5)*exp(-abs(uv.y-hz)*14.0)*0.3;
-      float h1 = ridge(p.x, hz+0.03, 0.08, 1.5, 11.0);
-      float hc = cover(uv.y, h1);
-      col = mix(col, mix(vec3(0.02,0.015,0.05), vec3(0.07,0.045,0.12), smoothstep(h1-0.1, h1, uv.y)), hc);
-      float gm = smoothstep(hz+0.005, hz-0.03, uv.y);
-      col = mix(col, vec3(0.025,0.02,0.055), gm);
+      // A deep, slowly evolving Milky Way, not a video/photograph.
+      // Normalize the frame for an equally rich diagonal star river in portrait and landscape.
+      vec2 v=uv-.5;
+      vec2 q=vec2(v.x*.86+v.y*.50,v.y*.86-v.x*.50);
+      float clock=t*.008;
+      float center=.075*sin(q.x*5.4+clock)+.025*sin(q.x*12.2-clock*.7)+.065;
+      float yy=q.y-center;
+      float broad=exp(-yy*yy/.074);
+      float narrow=exp(-yy*yy/.010);
+      vec2 n=q*vec2(4.6,6.8)+vec2(clock,-clock*.33);
+      float clouds=fbm(n+vec2(4.,9.));
+      float fine=fbm3(n*2.5+vec2(-clock*.7,7.));
+      float darkLane=(.50+.50*sin(q.x*8.5+fine*5.0))*exp(-((yy-.038)/.055)*((yy-.038)/.055));
+      // Dust has an irregular core and luminous wisps; keep the tree dominant.
+      vec3 deep=vec3(.004,.009,.030);
+      col=deep+vec3(.018,.025,.065)*broad;
+      vec3 cold=mix(vec3(.12,.22,.48),vec3(.31,.17,.45),smoothstep(.25,.75,clouds));
+      col+=cold*broad*(.11+.40*clouds)*(.60+.40*fine);
+      col+=vec3(.31,.43,.70)*narrow*smoothstep(.27,.77,clouds)*(.10+.32*fine);
+      col+=vec3(.15,.22,.43)*broad*smoothstep(.48,.82,fine)*.28;
+      col*=1.-darkLane*.45;
+      vec2 sky=p+vec2(t*.00035,t*.00013);
+      col+=starsAll(sky,t*.38,.72+broad*.34);
+      col+=vec3(.60,.72,.99)*starField(sky+vec2(8.3,2.1),235.,.78,t*.25)*(.13+.42*narrow);
+      col+=vec3(.94,.85,.73)*starField(sky+vec2(-4.1,1.7),65.,.984,t*.40)*.65;
+      float dim=1.-.53*(1.-smoothstep(.06,.50,uv.y));
+      col*=dim;
+      col+=vec3(.028,.046,.094)*exp(-length(vec2(v.x*.9,uv.y-.15))*5.5)*.45;
     }
     else {
       // ===== 粉紫暮光（冰湖倒影） =====
