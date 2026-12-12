@@ -492,6 +492,20 @@
       a = env * along * (0.55 + 0.45*tw);
       c = mix(champ,mix(vec3(.84,.95,1.),vec3(1.,.48,.78),uRose),(1.-flow)*.45)*mix(.78,1.16,uRose);
       sz = (0.028 + 0.032*aRnd.z) * (0.75 + 0.45*flow);
+      if(uRose>.5){
+        // A luminous comet draws an uninterrupted curved trail into the heart.
+        float head=smoothstep(.05,2.15,uTime);
+        float travel=aRnd.y*.65;
+        float p=max(0.,head-travel);
+        float cx=mix(-2.45,0.,p),cy=-.58*sin(p*6.283185)+.25*sin(p*3.14159);
+        float tail=clamp(1.-travel/.65,0.,1.);
+        float spread=.035+.18*(1.-tail);
+        pos=vec3(cx+(aRnd.x-.5)*spread,cy+(aRnd.z-.5)*spread,(aRnd.w-.5)*spread*1.4);
+        float live=smoothstep(.0,.18,uTime)*(1.-smoothstep(2.05,3.45,uTime))*smoothstep(.0,.045,head-travel);
+        a=live*pow(tail,1.35)*(.45+.55*tw);
+        c=mix(vec3(1.,.35,.65),vec3(1.,.93,.97),pow(tail,2.))*mix(.48,1.45,tail);
+        sz=.018+.040*tail+.025*aRnd.z;
+      }
     } else if(aEdge < -0.5){
       // 绕星细碎星尘
       float ang = uTime*(0.24 + 0.28*aRnd.z)*(aRnd.w > 0.5 ? 1.0 : -1.0);
@@ -504,7 +518,7 @@
       sz = 0.020 + 0.020*aRnd.w;
     } else {
       // 立体五角星本体（棱边 + 充实面内暖金粒子）
-      float birth = uF0 + aRnd.x*(uF1-uF0-0.85);
+      float birth = uF0 + aRnd.x*(uF1-uF0-0.85)+uRose*.48;
       float p = clamp((uTime-birth)/0.85, 0.0, 1.0);
       float e = 1.0 - pow(1.0-p, 3.0);
       float arm = floor(aRnd.y*2.0);
