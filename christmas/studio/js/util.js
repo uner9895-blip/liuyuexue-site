@@ -101,7 +101,7 @@
       c2 = pick[Math.floor(r(5) * pick.length)];
     }
     if (type === 3) { c1 = colorMode==='ice'?'#c7e6ff':'#ffd58a'; c2 = colorMode==='ice'?'#f3fbff':'#fff0c8'; }
-    return { lt, center: [cx, cy, cz], c1, c2, type, tilt: (r(8) - 0.5) * 0.9, size: 0.85 + r(9) * 0.35 };
+    return { lt, cycle:n, center: [cx, cy, cz], c1, c2, type, tilt: (r(8) - 0.5) * 0.9, size: 0.85 + r(9) * 0.35 };
   };
 
   // ===== 流星（屏幕空间，x 为宽高比空间） =====

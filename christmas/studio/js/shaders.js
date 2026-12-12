@@ -77,7 +77,7 @@
     float ray=.46+.54*vnoise(vec2(x*95.0+fold*1.9-drift*2.1,k*9.0));
     float wide=.17+.15*vnoise(vec2(x*6.0+drift*.37,k+5.));
     float sheet=smoothstep(-.025,.015,d)*exp(-max(d,0.)/wide);
-    float hem=exp(-pow(d/.023,2.));
+    float hd=d/.023; float hem=exp(-hd*hd);
     float pulse=.79+.21*sin(drift*1.3+x*9.0+k);
     vec3 cyan=mix(vec3(.10,.87,.67),vec3(.14,.63,.95),.5+.5*sin(x*4.+drift*.6+k));
     vec3 upper=mix(cyan,vec3(.40,.25,.85),smoothstep(.04,.28,d));
@@ -94,8 +94,8 @@
     float u=clamp(along/max(L,.001),0.,1.);
     float gate=smoothstep(-.008,.001,along)*(1.-smoothstep(max(.001,L*.84),max(.002,L),along));
     float width=mix(.0028,.00085,u);
-    float line=exp(-pow(crossd/width,2.))*gate*pow(1.-u,1.5);
-    float haze=exp(-pow(crossd/(width*4.4),2.))*gate*pow(1.-u,2.0)*.16;
+    float cr=crossd/width; float line=exp(-cr*cr)*gate*pow(1.-u,1.5);
+    float hr=cr/4.4; float haze=exp(-hr*hr)*gate*pow(1.-u,2.0)*.16;
     float spark=exp(-dot(q,q)/.000016);
     float bloom=exp(-dot(q,q)/.00019)*.18;
     float flare=exp(-abs(q.x)*95.-abs(q.y)*720.)+exp(-abs(q.y)*95.-abs(q.x)*720.);

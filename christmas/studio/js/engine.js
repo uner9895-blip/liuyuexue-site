@@ -671,8 +671,8 @@
         info.set(f.lt, f.type, f.tilt, f.size);
         // Frame each burst in screen coordinates, including portrait devices.
         const side=f.center[0]<0?-1:1;
-        const sx=side*(.57+.12*U.hash(s,Math.floor(t/U.FW_PERIOD),21));
-        const sy=.45+.23*U.hash(s,Math.floor(t/U.FW_PERIOD),22);
+        const sx=side*(.57+.12*U.hash(s,f.cycle,21));
+        const sy=.45+.23*U.hash(s,f.cycle,22);
         this.tmpV.set(sx,sy,.98).unproject(cam).sub(cam.position);
         const farZ=f.center[2], k=(farZ-cam.position.z)/this.tmpV.z;
         this.fwU.uCenter.value[s].copy(cam.position).addScaledVector(this.tmpV,k);
