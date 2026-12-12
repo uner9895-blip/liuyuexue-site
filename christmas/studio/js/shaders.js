@@ -221,7 +221,7 @@
     col *= uFade;
     if(uVideoStrength>0.001){
       vec3 v=texture2D(uVideo,photoUV(uv,uVideoAspect,asp,1.025)).rgb;
-      v*=vec3(.76,.84,.92);float vign=1.-.16*dot(uv-.5,uv-.5);
+      v*=vec3(.65,.73,.83);float vign=1.-.28*dot(uv-.5,uv-.5);
       col=mix(col,v*vign,uVideoStrength);
     }
     if(uPhotoStrength>0.001){
@@ -252,6 +252,12 @@
     float cA = ang + k*0.9;
     float cR = rr*(1.0 + 0.30*k) + k*0.25*aRnd.z;
     vec3 pos = vec3(cos(cA)*cR, position.y - k*0.8 + k*aRnd.w*0.6, sin(cA)*cR);
+    // Keep the assembled crown alive with coherent branch motion, not random jitter.
+    float alive=smoothstep(.85,1.,pr);
+    float sway=sin(uTime*1.12+yn*8.2+ang*2.0);
+    float drift=alive*(.012+.030*clamp(rr/5.25,0.,1.))*sway;
+    pos.xz+=vec2(cos(ang),sin(ang))*drift;
+    pos.y+=alive*.025*sin(uTime*.87+yn*10.+ang*1.7);
     vec4 wp = modelMatrix*vec4(pos,1.0);
     vec4 mv = viewMatrix*wp;
     gl_Position = projectionMatrix*mv;
@@ -276,7 +282,10 @@
       c += coreTint * inner * (0.34 + 0.22*L);
       // 柔和的松针白霜与细碎高光点
       c = mix(c, vec3(0.88,0.96,0.99)*(0.86 + 0.24*aRnd.x), snowy*0.74);
-      c += light * step(0.955, aRnd.w) * (0.35 + 0.35*radN);
+      float wave=pow(.5+.5*sin(yn*15.0-ang*1.5-uTime*2.1),7.);
+      float sparkle=pow(.5+.5*sin(uTime*(1.3+aRnd.y*2.2)+aRnd.w*52.),12.);
+      c += light * step(.90,aRnd.w) * (0.18 + .75*wave + .65*sparkle)*alive;
+      c += light*.08*wave*alive;
       float vis = smoothstep(0.42, 0.92, pr);
       vA = vis; vCol = c;
       float sz = (0.020 + 0.014*aRnd.z) * (1.0 + snowy*0.25);
@@ -329,6 +338,27 @@
   varying vec3 vCol; varying float vA;
   void main(){
     vec3 pos = position;
+    if(aKind>2.5){
+      // Uninterrupted ascending/descending light streams; fade at the wrap seam.
+      float speed=.095+.035*aRnd.x;
+      float signDir=aRnd.w<.22?-1.:1.;
+      float u=fract(aU+uTime*speed*signDir);
+      float y=.35+u*(uH*.95-.35);
+      float r=(5.25*pow(max(1.-y/uH,0.),.85)+.05)*1.03+.14;
+      float a=u*4.6*6.283185+.6+(aRnd.y-.5)*.15;
+      float band=.12+.22*aRnd.z;
+      r+=band*sin(uTime*1.5+aRnd.x*6.28);
+      pos=vec3(cos(a)*r,y+(aRnd.y-.5)*.16,sin(a)*r);
+      float gate=smoothstep(.0,.055,u)*(1.-smoothstep(.945,1.,u));
+      float crest=pow(.5+.5*sin(u*44.-uTime*2.7+aRnd.z*3.),5.);
+      float appear=smoothstep(.93,1.22,uHead);
+      vA=appear*gate*(.38+.62*crest);
+      vCol=mix(uColA,vec3(.94,.98,1.),.76)*(1.0+crest*.95);
+      vec4 mv=modelViewMatrix*vec4(pos,1.);
+      gl_Position=projectionMatrix*mv;
+      gl_PointSize=vA>.001?max(1.1,(.065+.055*aRnd.x+.05*crest)*uPx/(-mv.z)):0.;
+      return;
+    }
     float vis = clamp((uHead - aU)*260.0, 0.0, 1.0);
     float age = (uHead - aU)*uDur;
     float spread = exp(-max(age, 0.0)*1.15);
@@ -696,7 +726,7 @@
     vA = 1.0;
     vec4 mv = viewMatrix*wp;
     gl_Position = projectionMatrix*mv;
-    float sz = (0.024 + 0.008*aRnd.w) * smoothstep(0.0, 0.2, p);
+    float sz = (0.038 + 0.010*aRnd.w) * smoothstep(0.0, 0.2, p);
     gl_PointSize = p > 0.0 ? sz*uPx/(-mv.z) : 0.0;
     if(p <= 0.0) gl_Position = vec4(2.0,2.0,2.0,1.0);
   }`;

@@ -157,6 +157,8 @@
       }
     };
     add(14000, 0, 0.045); add(7500, 1, 0.07); add(2500, 2, 0.05);
+    // Continuous traveling sparks use a separate kind, not a one-shot reveal.
+    add((matchMedia('(pointer:coarse)').matches||innerWidth<700)?1800:3000,3,0.025);
     return geo({ position: [new Float32Array(pos), 3], aRnd: [new Float32Array(rnd), 4], aU: [new Float32Array(uu), 1], aKind: [new Float32Array(kind), 1] });
   }
 
@@ -371,19 +373,29 @@
   function buildGifts() {
     const rng = U.mulberry32(2412);
     const pos = [], nrm = [], col = [], rnd = [], birth = [];
-    const boxes = [
-      { a: 1.62, r: 5.15, w: 0.90, h: 0.62, d: 0.82, c: [0.78, 0.10, 0.14], rb: [0.98, 0.80, 0.40] },
-      { a: 1.24, r: 5.45, w: 0.62, h: 0.46, d: 0.62, c: [0.92, 0.88, 0.80], rb: [0.80, 0.12, 0.16] },
-      { a: 1.96, r: 5.55, w: 0.68, h: 0.50, d: 0.64, c: [0.15, 0.32, 0.62], rb: [0.95, 0.85, 0.60] },
-      { a: 0.92, r: 5.05, w: 0.78, h: 0.66, d: 0.72, c: [0.90, 0.68, 0.25], rb: [0.80, 0.12, 0.16] },
-      { a: 2.30, r: 5.10, w: 0.82, h: 0.58, d: 0.76, c: [0.12, 0.45, 0.30], rb: [0.98, 0.82, 0.45] },
-      { a: 1.44, r: 5.95, w: 0.50, h: 0.40, d: 0.50, c: [0.82, 0.18, 0.40], rb: [0.98, 0.95, 0.90] },
+    // 18 packages in two staggered rings: balanced from every orbit angle.
+    const palettes=[
+      [[.67,.12,.22],[.98,.82,.51]], [[.24,.44,.66],[.91,.97,1]],
+      [[.83,.80,.73],[.55,.19,.28]], [[.80,.61,.31],[1,.92,.73]],
+      [[.11,.38,.33],[.91,.80,.54]], [[.42,.37,.59],[.93,.89,1]]
     ];
+    const smallScreen=matchMedia('(pointer:coarse)').matches||innerWidth<700;
+    const boxes=[];
+    for(let ring=0;ring<2;ring++){
+      const count=ring===0?12:6;
+      for(let j=0;j<count;j++){
+        const a=(j+(ring?.5:0))*Math.PI*2/count+(rng()-.5)*.10;
+        const r=(ring===0?6.20:4.95)+rng()*.38;
+        const size=(ring===0?1.02:.82)+rng()*.38;
+        const [c,rb]=palettes[(j+ring*3)%palettes.length];
+        boxes.push({a,r,w:size,h:size*(.54+rng()*.32),d:size*(.76+rng()*.22),c,rb});
+      }
+    }
     boxes.forEach((bx, bi) => {
       const cxw = Math.cos(bx.a) * bx.r, czw = Math.sin(bx.a) * bx.r;
       const yaw = rng() * Math.PI;
       const cy = Math.cos(yaw), sy = Math.sin(yaw);
-      const tb = T.orn1 + 0.1 + bi * 0.22;
+      const tb = T.orn1 + 0.1 + bi * 0.085;
       const put = (lx, ly, lz, n, c) => {
         pos.push(cxw + cy * lx - sy * lz, ly, czw + sy * lx + cy * lz);
         nrm.push(cy * n[0] - sy * n[2], n[1], sy * n[0] + cy * n[2]);
@@ -393,7 +405,7 @@
       const hw = bx.w / 2, hd = bx.d / 2, h = bx.h;
       const band = 0.06;
       const isRibbon = (u, v) => Math.abs(u) < band || Math.abs(v) < band;
-      const dens = 4200;
+      const dens = smallScreen?1300:1950;
       const face = (nfn, area, sample) => { const n = Math.round(area * dens); for (let i = 0; i < n; i++) sample(nfn); };
       // 顶面
       face([0, 1, 0], bx.w * bx.d, n => { const x = (rng() - .5) * bx.w, z = (rng() - .5) * bx.d; put(x, h, z, n, isRibbon(x, z) ? bx.rb : bx.c); });
@@ -404,7 +416,7 @@
       face([-1, 0, 0], bx.d * h, n => { const z = (rng() - .5) * bx.d, y = rng() * h; put(-hw, y, z, n, Math.abs(z) < band ? bx.rb : bx.c); });
       // 蝴蝶结：两个环 + 结
       for (const side of [-1, 1]) {
-        for (let i = 0; i < 520; i++) {
+        for (let i = 0; i < (smallScreen?230:350); i++) {
           const t = rng() * Math.PI * 2, s = 0.14 + 0.03 * rng();
           const lx = side * (0.05 + s * (1 + Math.cos(t)) * 0.55), ly = h + 0.02 + s * Math.sin(t) * 0.6 + s * 0.55;
           put(lx, ly, (rng() - .5) * 0.06, [side * 0.3, 0.9, 0.3], bx.rb);
