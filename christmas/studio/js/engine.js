@@ -442,7 +442,7 @@
         uniforms: {
           uTime, uRes: { value: new THREE.Vector2(1920, 1080) }, uMode: { value: 0 }, uHorizon: { value: 0.4 },
           uFade: { value: 1 },
-          uPhotoA:{value:null},uPhotoB:{value:null},uPhotoAspectA:{value:1},uPhotoAspectB:{value:1},uPhotoMix:{value:0},uPhotoStrength:{value:0},
+          uPhotoA:{value:null},uPhotoB:{value:null},uPhotoAspectA:{value:1},uPhotoAspectB:{value:1},uPhotoMix:{value:0},uPhotoStrength:{value:0},uVideo:{value:null},uVideoAspect:{value:1},uVideoStrength:{value:0},
         },
       });
       const bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.bgMat);
@@ -612,8 +612,11 @@
       const intro = U.easeInOutSine(U.clamp(t / 8, 0, 1));
       const dist = (25.4 - 3.2 * intro) * Math.max(1, 0.76 / cam.aspect) / (cfg.zoom || 1);
       const pan = 0;
-      cam.position.set(-pan + Math.sin(t * 0.09) * 0.3, 3.2 + Math.sin(t * 0.13) * 0.08, dist);
-      cam.lookAt(0, cam.aspect < 1 ? 4.9 : 5.65, 0);
+      const orbit=cfg.orbit||0, elev=cfg.elevation||0, px=cfg.panX||0, py=cfg.panY||0;
+      const targetY=(cam.aspect<1?4.9:5.65)-py;
+      const rightX=Math.cos(orbit)*px,rightZ=-Math.sin(orbit)*px;
+      cam.position.set(Math.sin(orbit)*dist*Math.cos(elev)-rightX,3.2+dist*Math.sin(elev)-py,Math.cos(orbit)*dist*Math.cos(elev)-rightZ);
+      cam.lookAt(-rightX,targetY,-rightZ);
       cam.updateMatrixWorld();
       this.tmpV.set(cam.position.x, cam.position.y, cam.position.z - 3000).project(cam);
       this.bgMat.uniforms.uHorizon.value = U.clamp(this.tmpV.y * 0.5 + 0.5, 0.2, 0.8);
@@ -674,7 +677,7 @@
         const sx=side*(.57+.12*U.hash(s,f.cycle,21));
         const sy=.45+.23*U.hash(s,f.cycle,22);
         this.tmpV.set(sx,sy,.98).unproject(cam).sub(cam.position);
-        const farZ=f.center[2], k=(farZ-cam.position.z)/this.tmpV.z;
+        const k=(dist+Math.abs(f.center[2]))/this.tmpV.length();
         this.fwU.uCenter.value[s].copy(cam.position).addScaledVector(this.tmpV,k);
         info.w *= Math.min(1,cam.aspect/.67);
         this.fwU.uC1.value[s].set(...U.hex(f.c1));

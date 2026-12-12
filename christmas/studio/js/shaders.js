@@ -21,6 +21,7 @@
   varying vec2 vUv;
   uniform float uTime; uniform vec2 uRes; uniform int uMode; uniform float uHorizon;
   uniform float uFade;
+  uniform sampler2D uVideo; uniform float uVideoAspect,uVideoStrength;
   uniform vec4 uMet[2], uMetB[2]; uniform float uMetOn;
   uniform sampler2D uPhotoA, uPhotoB; uniform float uPhotoAspectA, uPhotoAspectB, uPhotoMix, uPhotoStrength;
   vec2 photoUV(vec2 uv,float ar,float viewAr,float z){ vec2 k=vec2(min(1.,viewAr/ar),min(1.,ar/viewAr)); return (uv-.5)*k/z+.5; }
@@ -218,6 +219,11 @@
     }
     vec2 vc = uv-0.5; col *= 1.0 - dot(vc,vc)*0.6;
     col *= uFade;
+    if(uVideoStrength>0.001){
+      vec3 v=texture2D(uVideo,photoUV(uv,uVideoAspect,asp,1.025)).rgb;
+      v*=vec3(.76,.84,.92);float vign=1.-.16*dot(uv-.5,uv-.5);
+      col=mix(col,v*vign,uVideoStrength);
+    }
     if(uPhotoStrength>0.001){
       vec3 a=texture2D(uPhotoA,photoUV(uv,uPhotoAspectA,asp,1.07+.025*sin(t*.12))).rgb;
       vec3 b=texture2D(uPhotoB,photoUV(uv,uPhotoAspectB,asp,1.07+.025*cos(t*.12))).rgb;
