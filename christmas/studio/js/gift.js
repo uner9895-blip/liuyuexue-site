@@ -60,7 +60,7 @@ try{resize();engine.render(t,cfg);status.hidden=true}catch(e){fail(e);return}
 const memoryPortal=$('memoryPortal'),memoryFrame=$('memoryGallery');let memoryOpen=false;
 function hidePortal(){memoryPortal.hidden=true;memoryPortal.classList.remove('ready')}
 function updatePortal(){if(t>=14&&!window.winterIntroActive&&!memoryOpen){if(memoryPortal.hidden){memoryPortal.hidden=false;requestAnimationFrame(()=>memoryPortal.classList.add('ready'))}}else if(!memoryOpen)hidePortal()}
-function openMemory(){if(memoryOpen)return;memoryOpen=true;hidePortal();sky.pause();memoryFrame.src='gallery.html?v=17'+location.hash;memoryFrame.hidden=false;requestAnimationFrame(()=>memoryFrame.classList.add('show'));memoryFrame.focus()}
+function openMemory(){if(memoryOpen)return;memoryOpen=true;hidePortal();sky.pause();memoryFrame.src='gallery.html?v=18'+location.hash;memoryFrame.hidden=false;requestAnimationFrame(()=>memoryFrame.classList.add('show'));memoryFrame.focus()}
 function closeMemory(){if(!memoryOpen)return;memoryFrame.classList.remove('show');memoryFrame.hidden=true;memoryFrame.removeAttribute('src');memoryOpen=false;last=0;updatePortal();startSky()}
 memoryPortal.onclick=openMemory;
 window.addEventListener('message',ev=>{if(ev.origin===location.origin&&ev.source===memoryFrame.contentWindow&&ev.data&&ev.data.type==='memory:close')closeMemory()});
