@@ -18,7 +18,7 @@ function randFactory(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>
 
 // V16: cinematic, image-first gallery. All stage geometry is responsive and photos keep their aspect ratio.
 const TAU=Math.PI*2, RISE=3.25, DISSOLVE=1.85, DWELL=4.8, GLIDE=2.2, PERIOD=DWELL+GLIDE;
-let cursor=0,autoClock=0,moveFrom=0,moveTo=0,moveTime=0,transitionFrom=0,transitionAlpha=0;
+let cursor=0,autoClock=0,autoAnchor=0,moveFrom=0,moveTo=0,moveTime=0,transitionFrom=0,transitionAlpha=0;
 const easeInOut=t=>.5-.5*Math.cos(Math.PI*clamp(t));
 const rgba=(r,g,b,a)=>'rgba('+r+','+g+','+b+','+clamp(a)+')';
 function layout(){
@@ -161,13 +161,13 @@ function setMode(m){
  if(m==='portal'){ch.textContent='';title.textContent='';sub.textContent='';hint.textContent='穿过星光';$('index').textContent='';$('bar').style.width='0%'}
  if(m==='rise'){ch.textContent='MEMORIES AWAKEN';title.textContent='记忆浮现';sub.textContent='有些瞬间，值得珍藏。';hint.textContent='让回忆从星海里缓缓醒来'}
  if(m==='arrive'){ch.textContent='';title.textContent='';sub.textContent='';hint.textContent='';$('index').textContent='';$('bar').style.width='0%'}
- if(m==='gallery'){ch.textContent='OUR WINTER GALLERY';title.textContent='时光有你';sub.textContent='每一帧，都是与你有关的时光。';hint.textContent='轻扫切换 · 点击照片查看原图';cursor=0;focus=0;camZ=0;camX=0;autoClock=0;moveTime=0;manual=null;paused=false;$('pause').textContent='暂停';$('index').textContent='01 / '+String(cards.length).padStart(2,'0');$('bar').style.width=100/cards.length+'%'}
+ if(m==='gallery'){ch.textContent='OUR WINTER GALLERY';title.textContent='时光有你';sub.textContent='每一帧，都是与你有关的时光。';hint.textContent='轻扫切换 · 点击照片查看原图';cursor=0;focus=0;camZ=0;camX=0;autoClock=0;autoAnchor=0;moveTime=0;manual=null;paused=false;$('pause').textContent='暂停';$('index').textContent='01 / '+String(cards.length).padStart(2,'0');$('bar').style.width=100/cards.length+'%'}
  if(m==='end'){ch.textContent='ALWAYS';title.textContent='星河不息';sub.textContent='';hint.textContent='';paused=true}
 }
 function chooseIndex(i,instant=false){
  if(!cards.length)return;const target=clamp(i,0,cards.length-1);
  moveFrom=cursor;moveTo=target;moveTime=0;manual=target;autoClock=0;
- if(instant||reduced){cursor=target;manual=null;focus=target;camZ=cursor}
+ if(instant||reduced){cursor=target;autoAnchor=target;manual=null;focus=target;camZ=cursor}
 }
 function arrive(){transitionFrom=0;setMode(reduced?'gallery':'arrive')}
 function advance(dt){
@@ -177,8 +177,8 @@ function advance(dt){
  if(mode==='arrive'){phase+=dt;if(phase>=DISSOLVE)setMode('gallery');return}
  if(mode!=='gallery')return;
  phase+=dt;
- if(manual!==null){moveTime+=dt;cursor=mix(moveFrom,moveTo,easeInOut(moveTime/1.1));if(moveTime>=1.1){cursor=moveTo;manual=null;autoClock=0}}
- else if(!paused&&!reduced){autoClock+=dt;if(cursor<cards.length-1){const i=Math.floor(cursor+.0001);if(autoClock>=DWELL){cursor=i+easeInOut((autoClock-DWELL)/GLIDE);if(autoClock>=PERIOD){cursor=i+1;autoClock=0}}}else if(autoClock>=DWELL){paused=true;$('pause').textContent='继续'}}
+ if(manual!==null){moveTime+=dt;cursor=mix(moveFrom,moveTo,easeInOut(moveTime/1.1));if(moveTime>=1.1){cursor=moveTo;autoAnchor=moveTo;manual=null;autoClock=0}}
+ else if(!paused&&!reduced){autoClock+=dt;if(cursor<cards.length-1){const i=autoAnchor;if(autoClock>=DWELL){cursor=mix(i,Math.min(cards.length-1,Math.floor(i+.0001)+1),easeInOut((autoClock-DWELL)/GLIDE));if(autoClock>=PERIOD){cursor=Math.min(cards.length-1,Math.floor(i+.0001)+1);autoAnchor=cursor;autoClock=0}}}else if(autoClock>=DWELL){paused=true;$('pause').textContent='继续'}}
  focus=clamp(Math.round(cursor),0,cards.length-1);camZ=cursor;
  $('index').textContent=String(focus+1).padStart(2,'0')+' / '+String(cards.length).padStart(2,'0');$('bar').style.width=(100*(cursor+1)/cards.length)+'%';
 }
@@ -205,7 +205,7 @@ function step(n){if(mode!=='gallery'||showing)return;paused=true;$('pause').text
 function closePic(){showing=false;$('lightbox').hidden=true;$('large').removeAttribute('src')}
 function openPic(i){if(!cards.length)return;selected=clamp(i,0,cards.length-1);showing=true;$('lightbox').hidden=false;$('large').src=cards[selected].img.src;$('lightIndex').textContent=String(selected+1).padStart(2,'0')+' / '+cards.length;}
 function back(){if(!standalone)parent.postMessage({type:'memory:close'},location.origin);else{closePic();$('ending').hidden=true;begin()}}
-$('back').onclick=back;$('endBack').onclick=back;$('loadStart').onclick=begin;$('again').onclick=begin;$('skip').onclick=arrive;$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('pause').onclick=()=>{if(paused&&Math.round(cursor)>=cards.length-1&&manual===null){chooseIndex(0,true)}paused=!paused;autoClock=0;$('pause').textContent=paused?'继续':'暂停'};$('finish').onclick=()=>setMode('end');$('closePic').onclick=closePic;$('lightPrev').onclick=()=>openPic((selected-1+cards.length)%cards.length);$('lightNext').onclick=()=>openPic((selected+1)%cards.length);$('import').onclick=()=>$('pick').click();$('pick').onchange=()=>{const files=[...$('pick').files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;const old=urls;urls=files.map(f=>URL.createObjectURL(f));load(urls).then(()=>old.forEach(URL.revokeObjectURL));$('pick').value=''};
+$('back').onclick=back;$('endBack').onclick=back;$('loadStart').onclick=begin;$('again').onclick=begin;$('skip').onclick=arrive;$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('pause').onclick=()=>{if(paused&&Math.round(cursor)>=cards.length-1&&manual===null){chooseIndex(0,true)}paused=!paused;autoAnchor=cursor;autoClock=0;$('pause').textContent=paused?'继续':'暂停'};$('finish').onclick=()=>setMode('end');$('closePic').onclick=closePic;$('lightPrev').onclick=()=>openPic((selected-1+cards.length)%cards.length);$('lightNext').onclick=()=>openPic((selected+1)%cards.length);$('import').onclick=()=>$('pick').click();$('pick').onchange=()=>{const files=[...$('pick').files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;const old=urls;urls=files.map(f=>URL.createObjectURL(f));load(urls).then(()=>old.forEach(URL.revokeObjectURL));$('pick').value=''};
 let drag=null;canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};try{canvas.setPointerCapture(e.pointerId)}catch(_){}});canvas.addEventListener('pointerup',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag=null;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)){step(dx<0?1:-1);return}if(Math.hypot(dx,dy)>14)return;for(let k=regions.length-1;k>=0;k--){let b=regions[k];if(e.clientX>=b.x&&e.clientX<=b.r&&e.clientY>=b.y&&e.clientY<=b.b){openPic(b.id);break}}});canvas.addEventListener('pointercancel',()=>drag=null);addEventListener('keydown',e=>{if(e.key==='Escape'&&showing)closePic();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});document.addEventListener('visibilitychange',()=>last=0);
 // Only an explicitly supplied private data payload is used. The public demonstration has no personal images.
 async function unlock(key){
