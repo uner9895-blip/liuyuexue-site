@@ -7,7 +7,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let engine,playing=true,auto=!reduce,t=reduce?10:0,last=0,q=1,slow=0,fast=0;
 function fail(e){console.error(e);playing=false;status.hidden=false;status.textContent='此浏览器暂时无法启用三维渲染。';const a=document.createElement('a');a.href='../?v=4';a.textContent='打开兼容版本';status.append(document.createElement('br'),a)}
 try{engine=new Engine(canvas)}catch(e){fail(e);return}
-const bg=engine.bgMat.uniforms;const pixel=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat);pixel.needsUpdate=true;bg.uPhotoA.value=pixel;bg.uPhotoB.value=pixel;
+const bg=engine.bgMat.uniforms;const pixel=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat);pixel.needsUpdate=true;bg.uPhotoA.value=pixel;bg.uPhotoB.value=pixel;bg.uSleigh.value=pixel;new THREE.TextureLoader().load('assets/sleigh-v13.svg',tex=>{tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;bg.uSleigh.value=tex;bg.uSleighReady.value=reduce?0:1;},undefined,()=>{bg.uSleighReady.value=0});
 let list=defaultPhotos.slice(),local=[],cursor=-1,previous=null,incoming=null,fadeStart=0,busy=false,generation=0,paused=false,wait=0,photoMode=false,auroraMode=false,skyReady=false,skyTexture=null;
 function info(s){$('count').textContent=s||((cursor+1)+' / '+list.length+' · 每 8 秒切换')}
 function dispose(p){if(p&&p!==incoming&&p!==previous)p.tex.dispose()}
@@ -21,7 +21,7 @@ $('liveSky').onclick=liveSky;$('auroraSky').onclick=auroraSky;$('photoSky').oncl
 $('bg').onclick=()=>$('photos').showModal();$('wish').onclick=()=>$('letter').showModal();document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());$('choose').onclick=()=>$('file').click();
 $('file').onchange=e=>{const f=[...e.target.files].filter(x=>x.type.startsWith('image/')).slice(0,15);if(!f.length)return;local.forEach(URL.revokeObjectURL);local=f.map(x=>URL.createObjectURL(x));setList(local);e.target.value=''};
 $('next').onclick=()=>{if(!photoMode){setList(local.length?local:defaultPhotos);return}if(incoming)settle();wait=0;advance()};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'继续轮播':'暂停轮播'};$('reset').onclick=()=>{local.forEach(URL.revokeObjectURL);local=[];liveSky()};
-$('replay').onclick=()=>{t=0;cfg.angle=0;lastDrag=-Infinity;last=0;$('greet').classList.remove('show')};$('auto').onclick=()=>{auto=!auto;$('auto').textContent=auto?'自动':'手动';$('auto').setAttribute('aria-pressed',String(auto))};
+$('replay').onclick=()=>{t=reduce?10:0;cfg.angle=0;lastDrag=-Infinity;last=0;$('greet').classList.remove('show')};$('auto').textContent=auto?'自动':'手动';$('auto').setAttribute('aria-pressed',String(auto));$('auto').onclick=()=>{auto=!auto;$('auto').textContent=auto?'自动':'手动';$('auto').setAttribute('aria-pressed',String(auto))};
 // Real aurora video with a starry sky fallback.
 const sky=$('skyVideo'), skySources=['https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c5/Alaskan_Aurora_Time_Lapse_%28SVS15077%29.webm/Alaskan_Aurora_Time_Lapse_%28SVS15077%29.webm.360p.mp4','https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c5/Alaskan_Aurora_Time_Lapse_%28SVS15077%29.webm/Alaskan_Aurora_Time_Lapse_%28SVS15077%29.webm.480p.vp9.webm','https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c5/Alaskan_Aurora_Time_Lapse_%28SVS15077%29.webm/Alaskan_Aurora_Time_Lapse_%28SVS15077%29.webm.240p.vp9.webm'];
 let skyIndex=0,skyStarted=false,skyTimer=0;

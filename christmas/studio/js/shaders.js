@@ -22,6 +22,7 @@
   uniform float uTime; uniform vec2 uRes; uniform int uMode; uniform float uHorizon;
   uniform float uFade;
   uniform sampler2D uVideo; uniform float uVideoAspect,uVideoStrength;
+  uniform sampler2D uSleigh; uniform float uSleighReady;
   uniform vec4 uMet[2], uMetB[2]; uniform float uMetOn;
   uniform sampler2D uPhotoA, uPhotoB; uniform float uPhotoAspectA, uPhotoAspectB, uPhotoMix, uPhotoStrength;
   vec2 photoUV(vec2 uv,float ar,float viewAr,float z){ vec2 k=vec2(min(1.,viewAr/ar),min(1.,ar/viewAr)); return (uv-.5)*k/z+.5; }
@@ -236,6 +237,36 @@
       vec3 pic=mix(a,b,uPhotoMix); pic*=vec3(.55,.72,.85);
       float shade=1.-.25*exp(-dot(uv-.5,uv-.5)*12.);
       col=mix(col,pic*shade,uPhotoStrength);
+    }
+    // Santa and three reindeer cross the actual background, behind all 3D geometry.
+    if(uMode==2){
+      float visibleSky=(1.-uPhotoStrength)*(1.-uVideoStrength)*uFade;
+      vec2 moonP=vec2(asp*.76,.835);
+      vec2 md=p-moonP;
+      float mr=min(.076,asp*.16);
+      float r=length(md)/mr;
+      float disc=1.-smoothstep(.97,1.02,r);
+      float tex=fbm3(md/max(mr,.001)*5.+vec2(8.1,2.7));
+      vec3 moon=vec3(.47,.58,.78)*(.83+.17*tex);
+      float halo=exp(-r*r*.68)*.11;
+      col+=vec3(.24,.37,.66)*halo*visibleSky;
+      col=mix(col,moon,disc*visibleSky*.84);
+      float cycle=mod(max(0.,t-10.0),39.);
+      float fly=cycle/10.;
+      if(t>=10.&&fly<1.&&uSleighReady>.5){
+        float w=min(asp*.66,.38);
+        vec2 center=vec2(-w*.56+(asp+w*1.12)*fly,.82+.025*sin(fly*3.14159));
+        vec2 delta=p-center;
+        vec2 st=delta/vec2(w,w*.25)+.5;
+        if(st.x>0.&&st.x<1.&&st.y>0.&&st.y<1.){
+          float alpha=texture2D(uSleigh,st).a*visibleSky;
+          col=mix(col,vec3(.004,.007,.017),alpha*.96);
+        }
+        float tx=(p.x-center.x+w*.50)/max(w,.001);
+        float dy=p.y-center.y+.011*sin(tx*13.);
+        float trail=(1.-smoothstep(.03,.42,abs(tx)))*smoothstep(-.65,-.05,tx)*exp(-dy*dy/.000014);
+        col+=vec3(.55,.43,.21)*trail*.10*visibleSky;
+      }
     }
     if(uMetOn>.5){col += meteorLight(p,uMet[0],uMetB[0],t,asp);col += meteorLight(p,uMet[1],uMetB[1],t,asp);}
     gl_FragColor = vec4(col, 1.0);

@@ -34,3 +34,27 @@
 #correspondence[data-step="opening"] .snow-burst12 svg{animation:burst12 1.8s var(--delay) cubic-bezier(.16,.65,.35,1) both}
 @keyframes burst12{0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(.4)}15%{opacity:.95}65%{opacity:.68}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(105deg) scale(.8)}}
 @media(prefers-reduced-motion:reduce){.royal-snow .fall-flake12{animation:none;top:var(--x)}}
+
+/* V13: plush fawn animation uses a single continuous silhouette. */
+.royal-deer.fawn13{width:31%;right:-4%;bottom:-4%;display:block;pointer-events:auto;border:0!important;background:none!important;padding:0!important;box-shadow:none!important;backdrop-filter:none!important;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#correspondence[data-step="cover"] .royal-deer.fawn13,#correspondence[data-step="letter"] .royal-deer.fawn13{width:25%;right:-6%;bottom:-1%}
+.fawn-body13,.fawn-shadow13,.fawn-eyes13,.fawn-ear-left13,.fawn-ear-right13{transform-box:fill-box}
+.fawn-body13{transform-origin:center bottom;animation:fawnBounce13 4.2s ease-in-out infinite}
+.fawn-shadow13{transform-origin:center;animation:fawnShade13 4.2s infinite}
+.fawn-eyes13{transform-origin:center;animation:fawnBlink13 5.1s infinite}
+.fawn-ear-left13{transform-origin:right bottom;animation:fawnEar13 5.7s infinite}
+.fawn-ear-right13{transform-origin:left bottom;animation:fawnEar13 5.7s .5s infinite reverse}
+@keyframes fawnBounce13{0%,32%,52%,100%{transform:translateY(0) scale(1)}8%,37%{transform:scale(1.055,.94)}20%{transform:translateY(-13px) scale(.98,1.04) rotate(-2deg)}44%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes fawnShade13{0%,32%,52%,100%{transform:scaleX(1);opacity:.35}20%,44%{transform:scaleX(.72);opacity:.19}}
+@keyframes fawnBlink13{0%,43%,47%,100%{transform:scaleY(1)}45%{transform:scaleY(.08)}}
+@keyframes fawnEar13{0%,55%,65%,100%{transform:rotate(0)}59%{transform:rotate(7deg)}}
+.fawn-twinkles13{position:absolute;top:-8%;left:3%;right:3%;color:#ffe2a7;font-size:18px;opacity:0;pointer-events:none;text-shadow:0 0 10px #e8be75}.fawn-twinkles13 i{font-style:normal;color:#fff3e4;font-size:14px}
+.fawn13[data-happy="yes"] .fawn-body13{animation:fawnHappy13 .8s ease-in-out}
+.fawn13[data-happy="yes"] .fawn-twinkles13{animation:fawnTwinkle13 .85s ease-out both}
+@keyframes fawnHappy13{0%,100%{transform:translateY(0)}18%{transform:scale(1.08,.92)}46%{transform:translateY(-22px) rotate(-4deg) scale(.98,1.04)}75%{transform:translateY(-5px) rotate(3deg)}}
+@keyframes fawnTwinkle13{0%{opacity:0;transform:translateY(10px) scale(.6)}35%{opacity:1}100%{opacity:0;transform:translateY(-21px) scale(1.15)}}
+.depart-bridge13{position:absolute;inset:0;pointer-events:none;z-index:10;overflow:hidden}
+.depart-bridge13 svg{position:absolute;left:50%;top:49%;width:var(--s);height:var(--s);color:#f8dca0;opacity:0}
+#correspondence[data-step="depart"] .depart-bridge13 svg{animation:starBridge13 1s var(--delay) ease-out both}
+@keyframes starBridge13{0%{opacity:0;transform:translate(0,0) scale(.3)}18%{opacity:1}65%{opacity:.9;color:#c5e7ff;filter:drop-shadow(0 0 6px #bbddff)}100%{opacity:0;color:#c5e7ff;transform:translate(var(--dx),var(--dy)) rotate(120deg) scale(.8)}}
+@media(prefers-reduced-motion:reduce){.fawn-body13,.fawn-shadow13,.fawn-eyes13,.fawn-ear-left13,.fawn-ear-right13,.depart-bridge13 svg{animation:none!important}}

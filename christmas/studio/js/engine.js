@@ -454,7 +454,7 @@
         uniforms: {
           uTime, uRes: { value: new THREE.Vector2(1920, 1080) }, uMode: { value: 0 }, uHorizon: { value: 0.4 },
           uFade: { value: 1 },
-          uPhotoA:{value:null},uPhotoB:{value:null},uPhotoAspectA:{value:1},uPhotoAspectB:{value:1},uPhotoMix:{value:0},uPhotoStrength:{value:0},uVideo:{value:null},uVideoAspect:{value:1},uVideoStrength:{value:0},
+          uPhotoA:{value:null},uPhotoB:{value:null},uPhotoAspectA:{value:1},uPhotoAspectB:{value:1},uPhotoMix:{value:0},uPhotoStrength:{value:0},uVideo:{value:null},uVideoAspect:{value:1},uVideoStrength:{value:0},uSleigh:{value:null},uSleighReady:{value:0},
         },
       });
       const bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.bgMat);
