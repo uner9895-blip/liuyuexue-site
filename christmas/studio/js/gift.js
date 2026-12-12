@@ -49,12 +49,7 @@ for(const n of ['pointerup','pointercancel','lostpointercapture'])canvas.addEven
 canvas.addEventListener('wheel',e=>{e.preventDefault();cfg.zoom=U.clamp(cfg.zoom*Math.exp(-e.deltaY*.001),.65,1.65)},{passive:false});
 $('moveMode').onclick=()=>{mode=mode==='orbit'?'pan':'orbit';$('moveMode').textContent=mode==='orbit'?'旋转':'移动';$('moveMode').setAttribute('aria-pressed',String(mode==='pan'))};
 $('viewReset').onclick=()=>{Object.assign(cfg,{orbit:0,elevation:0,panX:0,panY:0,zoom:1,angle:0});mode='orbit';$('moveMode').textContent='旋转';$('moveMode').setAttribute('aria-pressed','false')};
-const audio=$('piano');audio.volume=.48;let music=false;
-audio.addEventListener('play',()=>{music=true;$('music').setAttribute('aria-pressed','true');$('music').textContent='♫ 暂停'});
-audio.addEventListener('pause',()=>{music=false;$('music').setAttribute('aria-pressed','false');$('music').textContent='♫'});
-audio.addEventListener('error',()=>{if(!audio.dataset.retry){audio.dataset.retry='1';audio.src='https://incompetech.com/music/royalty-free/mp3-royaltyfree/Silent%20Night.mp3';audio.load();audio.play().catch(()=>{info('音乐加载失败，请轻触重试')})}else info('音乐加载失败，请检查网络')});
-async function toggle(){startSky();try{if(!audio.paused)audio.pause();else await audio.play()}catch(e){$('music').textContent='♫ 重试';console.warn(e)}}$('music').onclick=toggle;
-window.addEventListener('winter:unlock',()=>{if(audio.paused)audio.play().catch(()=>{})});
+const audio=$('piano');
 window.addEventListener('winter:enter',()=>{t=reduce?10:0;last=0;cfg.angle=0;lastDrag=-Infinity;$('greet').classList.remove('show');startSky();});
 $('readAgain').onclick=()=>{$('letter').close();sky.pause();window.dispatchEvent(new Event('winter:letter'));};
 function resize(){const d=Math.min(devicePixelRatio||1,1.6,Math.sqrt(1100000/(innerWidth*innerHeight)))*q;engine.setSize(innerWidth*d,innerHeight*d)}
