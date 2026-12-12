@@ -23,13 +23,18 @@ if(deer&&intro){
   function frame(now){
     const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
     if(!intro.hidden&&intro.dataset.step!=='depart'){
-      const w=Math.min(innerWidth*.31,innerHeight*.22,132),control=intro.querySelector('.cor-controls').getBoundingClientRect(),land=innerWidth>innerHeight&&innerHeight<510;
+      const w=innerWidth<640?Math.min(innerWidth*.23,innerHeight*.155,108):Math.min(innerWidth*.25,innerHeight*.185,122);
+      const h=w*1.05;
+      const control=intro.querySelector('.cor-controls').getBoundingClientRect(),dots=intro.querySelector('.cor-dots');
+      const dotsRect=dots?dots.getBoundingClientRect():null;
+      const safeBottom=dotsRect&&dotsRect.height>0?Math.min(control.top,dotsRect.top):control.top;
+      const land=innerWidth>innerHeight&&innerHeight<510;
       const max=Math.max(10,innerWidth-w-10),min=10;if(!initialized){x=max*.85;initialized=true}
       x=clamp(x,min,max);
       const isPet=held||now<until;if(!isPet&&deer.classList.contains('petted15')){deer.classList.remove('petted15');deer.setAttribute('aria-pressed','false');message.textContent=''}
       let moving=!isPet&&!reduced&&now>=pauseUntil&&intro.dataset.step!=='opening';
       if(moving){x+=dir*dt*32;walk+=dt*9.4;if(x>=max||x<=min){x=clamp(x,min,max);dir*=-1;pauseUntil=now+520;moving=false}}
-      const y=land?innerHeight-w*.82-8:Math.max(70,Math.min(innerHeight-w-8,control.top-w*.78-3));
+      const y=land?innerHeight-h-8:Math.max(64,Math.min(innerHeight-h-10,safeBottom-h-10));
       deer.style.setProperty('--deer-w',w+'px');deer.style.left=x+'px';deer.style.top=y+'px';
       svg.style.transform='scaleX('+(dir<0?1:-1)+')';
       body.style.transform='translateY('+(moving?-Math.abs(Math.sin(walk))*2.2:Math.sin(now*.003)*.7)+'px)';
