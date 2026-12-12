@@ -71,8 +71,8 @@
 
   // ===== 烟花 =====
   U.FW_SLOTS = 3;
-  U.FW_PERIOD = 4.5;
-  U.FW_LIFE = 2.6;
+  U.FW_PERIOD = 6.6;
+  U.FW_LIFE = 3.0;
   const FW_RANDOM = ['#ffffff', '#fff4dc', '#ffe0a0', '#ffd0e4', '#cfe8ff', '#e2d6ff', '#ffffff', '#ffe9c0'];
   U.fireworkSlot = function (slot, t, colorMode) {
     const off = U.T.fw0 + slot * (U.FW_PERIOD / U.FW_SLOTS) + slot * 0.21;
@@ -88,7 +88,7 @@
     const cx = left ? -12.5 + r(1) * 6.5 : 9.5 + r(1) * 6.5;
     const cy = 11.2 + r(2) * 3.6;
     const cz = -13 - r(3) * 4;
-    const tr = r(6);
+    const tr = (slot === 0 && n === 0) ? .68 : r(6);
     const type = tr < 0.4 ? 0 : tr < 0.6 ? 1 : tr < 0.8 ? 2 : 3; // 0 蒲公英 1 圆环 2 雪花 3 金柳
     let c1, c2;
     if (colorMode === 'random') {
@@ -96,18 +96,18 @@
       c2 = FW_RANDOM[Math.floor(r(5) * FW_RANDOM.length)];
     } else {
       const p = U.PALETTES[colorMode];
-      const pick = [p.ribbon, p.light, '#ffffff', '#fff1d6'];
+      const pick = [p.ribbon, p.light, '#ffffff', '#d9ceff'];
       c1 = pick[Math.floor(r(4) * pick.length)];
       c2 = pick[Math.floor(r(5) * pick.length)];
     }
-    if (type === 3) { c1 = '#ffd58a'; c2 = '#fff0c8'; }
+    if (type === 3) { c1 = colorMode==='ice'?'#c7e6ff':'#ffd58a'; c2 = colorMode==='ice'?'#f3fbff':'#fff0c8'; }
     return { lt, center: [cx, cy, cz], c1, c2, type, tilt: (r(8) - 0.5) * 0.9, size: 0.85 + r(9) * 0.35 };
   };
 
   // ===== 流星（屏幕空间，x 为宽高比空间） =====
   U.METEOR_SLOTS = 2;
-  U.METEOR_PERIODS = [6.7, 9.3];
-  U.METEOR_DUR = 1.5;
+  U.METEOR_PERIODS = [8.3, 12.7];
+  U.METEOR_DUR = 1.35;
   U.meteorSlot = function (slot, t) {
     const off = U.T.meteor0 + slot * 3.1;
     if (t < off) return null;
@@ -119,7 +119,7 @@
     const dir = r(1) < 0.5 ? -1 : 1;
     const ang = 0.38 + r(4) * 0.3;
     return {
-      x0: dir < 0 ? 0.55 + r(2) * 0.4 : 0.05 + r(2) * 0.4, y0: 0.80 + r(3) * 0.16,
+      x0: dir < 0 ? 0.76 + r(2) * 0.20 : 0.04 + r(2) * 0.20, y0: 0.83 + r(3) * 0.15,
       dx: Math.cos(ang) * dir, dy: -Math.sin(ang), len: 0.30 + r(5) * 0.14, prog: lt / U.METEOR_DUR,
     };
   };

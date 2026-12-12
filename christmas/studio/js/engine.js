@@ -284,14 +284,16 @@
   function buildFireworks() {
     const rng = U.mulberry32(4242);
     const pos = [], dir = [], rnd = [], meta = [];
-    const SP = 650;
+    const SP = matchMedia('(pointer:coarse)').matches || innerWidth<700 ? 480 : 720;
     for (let s = 0; s < U.FW_SLOTS; s++) {
       for (let i = 0; i < SP; i++) {
         const z = rng() * 2 - 1, a = rng() * Math.PI * 2, r = Math.sqrt(1 - z * z);
         const d = [Math.cos(a) * r, z, Math.sin(a) * r];
         const rr = [rng(), rng(), rng(), rng()];
-        for (let tr = 0; tr < 3; tr++) { pos.push(0, 0, 0); dir.push(...d); rnd.push(...rr); meta.push(s, 0, tr); }
+        for (let tr = 0; tr < 7; tr++) { pos.push(0, 0, 0); dir.push(...d); rnd.push(...rr); meta.push(s, 0, tr); }
       }
+      for(let tr=0;tr<25;tr++){pos.push(0,0,0);dir.push(0,1,0);rnd.push(rng(),rng(),rng(),rng());meta.push(s,1,tr);}
+      pos.push(0,0,0);dir.push(0,1,0);rnd.push(0,0,0,0);meta.push(s,2,0);
     }
     return geo({ position: [new Float32Array(pos), 3], aDir: [new Float32Array(dir), 3], aRnd: [new Float32Array(rnd), 4], aMeta: [new Float32Array(meta), 3] });
   }
@@ -533,7 +535,7 @@
         uCenter: { value: v3a() }, uC1: { value: v3a() }, uC2: { value: v3a() },
         uInfo: { value: [0, 1, 2].map(() => new THREE.Vector4(-1, 0, 0, 1)) },
       };
-      const fw = new THREE.Points(buildFireworks(), pointsMat(S.fwVert, S.glowFrag, this.fwU));
+      const fw = new THREE.Points(buildFireworks(), pointsMat(S.fwVert, S.fireworkFrag, this.fwU));
       fw.renderOrder = 8; fw.frustumCulled = false;
       sc.add(fw);
 
@@ -544,7 +546,9 @@
       };
       const met = new THREE.Points(buildMeteors(), pointsMat(S.meteorVert, S.glowFrag, this.metU));
       met.renderOrder = 7; met.frustumCulled = false;
-      sc.add(met);
+      // The background shader renders an analytic, uninterrupted light trail.
+      this.bgMat.uniforms.uMet=this.metU.uMet;this.bgMat.uniforms.uMetB=this.metU.uMetB;this.bgMat.uniforms.uMetOn=this.metU.uOn;
+      met.geometry.dispose();met.material.dispose();
 
       // 星心柔光
       this.flareGeo = geo({ position: [new Float32Array(3), 3], aCol: [new Float32Array(3), 3], aSize: [new Float32Array(1), 1] });
@@ -665,7 +669,14 @@
         const info = this.fwU.uInfo.value[s];
         if (!f) { info.set(-1, 0, 0, 1); continue; }
         info.set(f.lt, f.type, f.tilt, f.size);
-        this.fwU.uCenter.value[s].set(f.center[0] - pan * 0.6, f.center[1], f.center[2]);
+        // Frame each burst in screen coordinates, including portrait devices.
+        const side=f.center[0]<0?-1:1;
+        const sx=side*(.57+.12*U.hash(s,Math.floor(t/U.FW_PERIOD),21));
+        const sy=.45+.23*U.hash(s,Math.floor(t/U.FW_PERIOD),22);
+        this.tmpV.set(sx,sy,.98).unproject(cam).sub(cam.position);
+        const farZ=f.center[2], k=(farZ-cam.position.z)/this.tmpV.z;
+        this.fwU.uCenter.value[s].copy(cam.position).addScaledVector(this.tmpV,k);
+        info.w *= Math.min(1,cam.aspect/.67);
         this.fwU.uC1.value[s].set(...U.hex(f.c1));
         this.fwU.uC2.value[s].set(...U.hex(f.c2));
       }
@@ -679,7 +690,7 @@
         if (!m) { B.set(0, 0, 0, 0); continue; }
         A.set(m.x0 * asp, m.y0, m.dx, m.dy);
         const pr = m.prog;
-        const inten = pr <= 1 ? Math.pow(Math.sin(Math.PI * pr), 0.5) : 0;
+        const inten = pr <= 1 ? U.smooth(0,.12,pr)*(1.-U.smooth(.72,1.,pr)) : 0;
         const dustA = pr <= 1 ? Math.min(1, pr * 3) : Math.max(0, 1 - (pr - 1) / 0.4);
         B.set(pr, m.len, inten, dustA);
       }

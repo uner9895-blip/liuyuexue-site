@@ -21,6 +21,7 @@
   varying vec2 vUv;
   uniform float uTime; uniform vec2 uRes; uniform int uMode; uniform float uHorizon;
   uniform float uFade;
+  uniform vec4 uMet[2], uMetB[2]; uniform float uMetOn;
   uniform sampler2D uPhotoA, uPhotoB; uniform float uPhotoAspectA, uPhotoAspectB, uPhotoMix, uPhotoStrength;
   vec2 photoUV(vec2 uv,float ar,float viewAr,float z){ vec2 k=vec2(min(1.,viewAr/ar),min(1.,ar/viewAr)); return (uv-.5)*k/z+.5; }
   ${S.noise}
@@ -66,6 +67,41 @@
     return max(cov, step(p.y, base));
   }
 
+  // Layered, time-varying auroral curtains; no photographic texture.
+  vec3 auroraCurtain(float x,float y,float t,float k){
+    float drift=t*(.11+k*.035);
+    float bend=.67+.08*sin(x*5.4+drift+k*1.8)+.055*sin(x*12.0-drift*.72+k*2.1)
+      +.12*(vnoise(vec2(x*2.6+drift*.20,k*4.1))-0.5)-k*.065;
+    float d=y-bend;
+    float fold=sin(x*29.0+2.5*sin(x*7.0+drift)+drift*1.5+k*4.1);
+    float ray=.46+.54*vnoise(vec2(x*95.0+fold*1.9-drift*2.1,k*9.0));
+    float wide=.17+.15*vnoise(vec2(x*6.0+drift*.37,k+5.));
+    float sheet=smoothstep(-.025,.015,d)*exp(-max(d,0.)/wide);
+    float hem=exp(-pow(d/.023,2.));
+    float pulse=.79+.21*sin(drift*1.3+x*9.0+k);
+    vec3 cyan=mix(vec3(.10,.87,.67),vec3(.14,.63,.95),.5+.5*sin(x*4.+drift*.6+k));
+    vec3 upper=mix(cyan,vec3(.40,.25,.85),smoothstep(.04,.28,d));
+    return (upper*sheet*ray*.68+cyan*hem*.22)*pulse*(.88-k*.19);
+  }
+  // Analytic continuous meteor: tapered luminous filament, core and short cross flare.
+  vec3 meteorLight(vec2 p,vec4 m,vec4 b,float t,float asp){
+    if(b.z<.001) return vec3(0.);
+    vec2 dir=normalize(m.zw),side=vec2(-dir.y,dir.x);
+    vec2 head=m.xy+dir*(min(.62,asp*.94)*b.x);
+    vec2 q=p-head;
+    float along=-dot(q,dir),crossd=dot(q,side);
+    float L=min(b.y,asp*.60)*smoothstep(0.,.27,b.x);
+    float u=clamp(along/max(L,.001),0.,1.);
+    float gate=smoothstep(-.008,.001,along)*(1.-smoothstep(max(.001,L*.84),max(.002,L),along));
+    float width=mix(.0028,.00085,u);
+    float line=exp(-pow(crossd/width,2.))*gate*pow(1.-u,1.5);
+    float haze=exp(-pow(crossd/(width*4.4),2.))*gate*pow(1.-u,2.0)*.16;
+    float spark=exp(-dot(q,q)/.000016);
+    float bloom=exp(-dot(q,q)/.00019)*.18;
+    float flare=exp(-abs(q.x)*95.-abs(q.y)*720.)+exp(-abs(q.y)*95.-abs(q.x)*720.);
+    vec3 ice=mix(vec3(.27,.64,1.),vec3(.88,.97,1.),1.-u);
+    return b.z*(ice*(line*1.7+haze)+vec3(.78,.91,1.)*(spark*1.7+bloom+flare*.22));
+  }
   void main(){
     vec2 uv = vUv; float asp = uRes.x/uRes.y;
     vec2 p = vec2(uv.x*asp, uv.y);
@@ -77,22 +113,10 @@
       float x = uv.x;
       col = mix(vec3(0.030,0.045,0.075), vec3(0.085,0.075,0.185), smoothstep(0.35, 1.0, uv.y));
       col += starsAll(p, t, 0.45) * smoothstep(hz, hz+0.3, uv.y);
-      // 紫色高空光幕
-      float pv = smoothstep(0.5, 1.0, uv.y) * (0.55 + 0.45*vnoise(vec2(x*14.0 + t*0.05, 7.0)));
-      pv *= 0.6 + 0.4*sin(x*2.3 + 1.4 + t*0.03);
-      col += vec3(0.28,0.24,0.52)*pv*0.42;
-      // 绿色帷幕：底边亮，向上渐隐，带竖向光丝
-      float cl = 0.80 - 0.30*smoothstep(0.12, 0.62, x) + 0.07*smoothstep(0.78, 1.0, x) + 0.05*sin(x*8.0 + 0.6 + t*0.045) + (fbm3(vec2(x*1.8, t*0.025))-0.5)*0.10;
-      float d = uv.y - cl;
-      float rays = 0.5*vnoise(vec2(x*60.0 + t*0.12, t*0.05)) + 0.5*vnoise(vec2(x*21.0 - t*0.08, 3.0));
-      rays = 0.45 + 0.55*rays;
-      float hgt = 0.26 + 0.14*vnoise(vec2(x*3.5, t*0.04)) + 0.18*(1.0 - smoothstep(0.15, 0.55, x));
-      float a = smoothstep(-0.07, 0.015, d) * exp(-max(d, 0.0)/hgt*1.5);
-      a *= 0.55 + 0.45*smoothstep(0.15, 0.6, fbm3(vec2(x*2.2 - t*0.02, 1.0)));
-      vec3 auc = mix(vec3(0.08,0.72,0.52), vec3(0.14,0.62,0.66), vnoise(vec2(x*3.0, 1.0)));
-      auc = mix(auc, vec3(0.36,0.30,0.70), smoothstep(0.06, 0.32, d));
-      col += auc * a * rays * 0.85;
-      col += vec3(0.06,0.4,0.3) * exp(-abs(d+0.04)*14.0) * 0.18;
+      col += vec3(.13,.10,.30)*smoothstep(.48,1.,uv.y)*(.4+.6*vnoise(vec2(x*5.0+t*.07,4.)));
+      vec3 aur = auroraCurtain(x,uv.y,t,0.)+auroraCurtain(x,uv.y,t,1.)*.72+auroraCurtain(x,uv.y,t,2.)*.48;
+      col += aur;
+      vec3 auc=vec3(.10,.52,.57);
       // 大山（边缘柔和）
       float m = hz + 0.03 + 0.37*g1(x, 0.30, 0.15) + 0.16*g1(x, 0.03, 0.14) + 0.12*g1(x, 0.74, 0.17) + 0.09*g1(x, 0.98, 0.12) + 0.03*(fbm3(vec2(x*7.0, 2.0))-0.5);
       float mc = smoothstep(m+0.010, m-0.010, uv.y);
@@ -201,6 +225,7 @@
       float shade=1.-.25*exp(-dot(uv-.5,uv-.5)*12.);
       col=mix(col,pic*shade,uPhotoStrength);
     }
+    if(uMetOn>.5){col += meteorLight(p,uMet[0],uMetB[0],t,asp);col += meteorLight(p,uMet[1],uMetB[1],t,asp);}
     gl_FragColor = vec4(col, 1.0);
   }`;
 
@@ -477,9 +502,20 @@
     float lt = info.x; float type = info.y; float tilt = info.z; float size = info.w;
     float tr = aMeta.z;
     float life = type > 2.5 ? uLife*1.3 : uLife;
-    float dt = lt - tr*(type > 2.5 ? 0.085 : 0.035);
+    float launch=.56;
+    float dt = lt-launch-tr*(type > 2.5 ? 0.058 : 0.042);
     vec3 pos = uCenter[s]; float a = 0.0; vec3 col = vec3(1.0); float sz = 0.08;
-    if(lt >= 0.0 && dt > 0.0 && dt < life){
+    if(aMeta.y>1.5){
+      float f=lt-launch;
+      if(f>=0.&&f<.25){a=exp(-f*16.)*.85;sz=.32+f*1.6;col=vec3(.84,.95,1.)*1.7;}
+    } else if(aMeta.y>.5){
+      float age=lt-tr*.016;
+      if(age>=0.&&age<launch){
+        float f=clamp(age/launch,0.,1.);
+        pos=uCenter[s]+vec3((aRnd.x-.5)*tr*.004,-4.1*(1.-f)*(1.-f),0.);
+        a=(1.-tr/26.)*.8;sz=mix(.09,.028,tr/26.);col=vec3(.75,.90,1.0);
+      }
+    } else if(lt >= 0.0 && dt > 0.0 && dt < life){
       vec3 v; float g = 0.35; float k = 3.0;
       if(type < 0.5){
         v = aDir*(0.55 + 0.45*sqrt(aRnd.x));
@@ -506,15 +542,16 @@
       } else {
         v = aDir*(0.45 + 0.55*aRnd.x)*0.85; g = 1.3; k = 2.2;
       }
-      float R = 1.9*size;
+      float R = (type > 2.5 ? 2.35 : 2.12)*size;
       pos = uCenter[s] + v*R*(1.0-exp(-k*dt)) + vec3(0.0, -0.5*g*dt*dt, 0.0);
       float fade = 1.0 - dt/life;
-      a = smoothstep(0.0, 0.06, dt) * pow(fade, 1.5) * (1.0 - tr*0.32);
-      a *= 0.85 + 0.15*sin(uTime*3.0 + aRnd.w*40.0);
+      a = smoothstep(0.0, 0.035, dt) * pow(fade, 1.35) * exp(-tr*.27);
+      float tw=0.72+0.28*sin(uTime*8.0+aRnd.w*53.0);
+      a *= mix(1.,tw,smoothstep(.35,1.5,dt));
       col = mix(uC1[s], uC2[s], step(0.65, aRnd.z));
       col = mix(vec3(1.0), col, smoothstep(0.0, 0.3, dt));
-      col *= 1.35;
-      sz = (0.085 + 0.045*aRnd.w)*(1.0 - tr*0.22);
+      col *= 1.22+0.6*exp(-dt*7.);
+      sz = (0.072 + 0.045*aRnd.w)*exp(-tr*.12)*(1.-.28*clamp(dt/life,0.,1.));
     }
     a *= uOn;
     vA = a; vCol = col;
@@ -522,6 +559,8 @@
     gl_Position = projectionMatrix*mv;
     gl_PointSize = a > 0.001 ? max(sz*uPx/(-mv.z), 1.3) : 0.0;
   }`;
+
+  S.fireworkFrag = `varying vec3 vCol; varying float vA; void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);if(r>1.)discard;float core=exp(-r*13.);float glow=exp(-r*4.5)*.28;float flare=(exp(-abs(p.x)*18.-abs(p.y)*3.)+exp(-abs(p.y)*18.-abs(p.x)*3.))*.10;gl_FragColor=vec4(vCol*vA*(core+glow+flare)*(1.-smoothstep(.75,1.,r)),1.);}`;
 
   // 流星：屏幕空间粒子（亮头 + 渐细尾巴 + 飘散星尘），深度放在最远处，被树挡住
   S.meteorVert = `
