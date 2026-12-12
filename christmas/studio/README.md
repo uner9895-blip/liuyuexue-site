@@ -1,0 +1,1 @@
+Derived from https://github.com/slowly-m/particle-christmas-tree (MIT). Preserves the original particle engine, shaders, and local Three.js r149; adapts portrait framing, ice palette, background image crossfade, music and touch interaction. Default photos and credits carried over from the preceding gift page. No private photos included. Prior version remains at ../. 
