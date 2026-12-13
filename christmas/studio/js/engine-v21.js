@@ -5,13 +5,13 @@
   // V21 重塑更修长挺拔的云杉黄金比例
   const H = 10.6, R0 = 4.55, LIFT = 0.78;
 
-  const Rs = y => R0 * Math.pow(1 - U.clamp(y / H, 0, 1), 0.85) + 0.05;
+  const Rs = y => R0 * Math.pow(1 - U.clamp(y / H, 0, 1), 0.82) + 0.05;
   function gauss(rng) { let u = 0; while (u === 0) u = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng()); }
   const RIBBON_TURNS = 4.6;
-  function ribbonPos(u, out) {
+  function ribbonPos(u, out, phaseOff) {
     const y = 0.35 + u * (H * 0.95 - 0.35);
-    const r = Rs(y) * 1.03 + 0.14;
-    const a = u * RIBBON_TURNS * Math.PI * 2 + 0.6;
+    const r = Rs(y) * 1.04 + 0.16;
+    const a = u * RIBBON_TURNS * Math.PI * 2 + 0.6 + (phaseOff || 0);
     out[0] = Math.cos(a) * r; out[1] = y; out[2] = Math.sin(a) * r;
     return out;
   }
@@ -37,10 +37,12 @@
     }, opts || {}));
   }
 
-  // ---------- 云杉：分层裙摆 + 通透内芯 + 晶钻闪烁星尘 ----------
+  // ---------- 云杉：V23 11层皇家波浪荷叶大裙摆 + 过渡内枝 + 通透内芯 ----------
   function buildTree() {
     const rng = U.mulberry32(20261225);
     const pos = [], rnd = [], info = [];
+    const glints = [];
+    const tierAnchors = [];
     const grain = (x, y, z, light, snowy) => { pos.push(x, Math.max(0.32, y), z); rnd.push(rng(), rng(), rng(), rng()); info.push(light, snowy); };
     const DENS = matchMedia('(pointer: coarse)').matches || innerWidth < 700 ? 15 : 28;
     function fan(ax, ay, az, bx, by, bz, thick, frost) {
@@ -50,52 +52,64 @@
       const n = Math.max(6, Math.round(len * DENS));
       for (let k = 0; k < n; k++) {
         const u = (k + rng()) / n, angle = k * 2.39996 + rng() * 0.48;
-        const spread = thick * (0.55 + 0.60 * rng()) * (1 - 0.46 * u);
-        const atx = ax + (bx - ax) * u, aty = ay + (by - ay) * u + 0.06 * Math.sin(Math.PI * u), atz = az + (bz - az) * u;
+        const spread = thick * (0.58 + 0.62 * rng()) * (1 - 0.42 * u);
+        const atx = ax + (bx - ax) * u, aty = ay + (by - ay) * u + 0.08 * Math.sin(Math.PI * u), atz = az + (bz - az) * u;
         const f = spread * (0.64 + 0.48 * rng()), sd = spread * Math.sin(angle);
         const nx = dx * f + sx * sd, nz = dz * f + sz * sd;
         const ny = dy * f + spread * (0.14 + 0.44 * Math.cos(angle));
-        const snowy = frost && Math.cos(angle) > 0.90 && u > 0.42 ? 1 : 0;
+        const snowy = frost && Math.cos(angle) > 0.86 && u > 0.36 ? 1 : 0;
         for (let j = 0; j < 3; j++) {
           const s = (j + rng()) / 3;
-          grain(atx + nx * s, aty + ny * s, atz + nz * s, 0.22 + 0.50 * s + 0.28 * rng(), snowy);
+          grain(atx + nx * s, aty + ny * s, atz + nz * s, 0.20 + 0.52 * s + 0.28 * rng(), snowy);
         }
       }
     }
-    // 精简内芯粒子（7500），作为深邃内衬暗核，保留层间通透负空间
-    for (let i = 0; i < 7500; i++) {
+    // 精简内芯粒子（7200），作为深邃内衬暗核，保留层间通透负空间
+    for (let i = 0; i < 7200; i++) {
       const h = rng(), y = 0.55 + h * (H * 0.93 - 0.55);
-      const r = Rs(y) * 0.48 * Math.sqrt(rng()), a = rng() * Math.PI * 2;
-      grain(Math.cos(a) * r, y, Math.sin(a) * r, 0.12 + 0.22 * rng(), 0);
+      const r = Rs(y) * 0.46 * Math.sqrt(rng()), a = rng() * Math.PI * 2;
+      grain(Math.cos(a) * r, y, Math.sin(a) * r, 0.10 + 0.22 * rng(), 0);
     }
-    const LAYERS = 22;
-    for (let l = 0; l < LAYERS; l++) {
-      const level = l / (LAYERS - 1);
-      const y0 = 0.90 + Math.pow(level, 0.93) * (H * 0.96 - 0.90);
-      const R = Rs(y0);
-      const nb = Math.max(6, Math.round(R * 6.8));
-      const phase = l * 2.39996 + rng() * 0.55;
+    // 11 层丰盈波浪荷叶大裙摆 + 深邃层间过渡，拉开“明浪—暗槽”奢华体积对比
+    const TOTAL_TIERS = 22;
+    for (let l = 0; l < TOTAL_TIERS; l++) {
+      const isMajor = (l % 2 === 0);
+      const level = l / (TOTAL_TIERS - 1);
+      const y0 = 0.86 + Math.pow(level, 0.92) * (H * 0.96 - 0.86);
+      const R = Rs(y0) * (isMajor ? 1.12 : 0.64);
+      const nb = Math.max(6, Math.round(R * (isMajor ? 6.8 : 4.8)));
+      const phase = l * 2.39996 + (isMajor ? 0 : 0.35);
+      const tips = [];
       for (let b = 0; b < nb; b++) {
-        const a = phase + b / nb * Math.PI * 2 + (rng() - 0.5) * 0.34;
+        const a = phase + b / nb * Math.PI * 2 + (rng() - 0.5) * 0.22;
         const fx = Math.cos(a), fz = Math.sin(a), cx = -fz, cz = fx;
-        const len = R * (0.86 + 0.32 * rng());
-        const droop = len * (0.19 + 0.10 * rng());
-        const y = y0 + (rng() - 0.5) * 0.18;
-        const at = u => [fx * (0.10 + len * u), y + len * (0.05 * u - droop * u * (1 - 0.42 * u)), fz * (0.10 + len * u)];
+        const len = R * (0.92 + 0.22 * rng());
+        const droop = len * (isMajor ? 0.26 : 0.14);
+        const y = y0 + (rng() - 0.5) * 0.12;
+        // 优雅波浪下垂再末端微翘的大裙摆弧线
+        const at = u => [fx * (0.10 + len * u), y + len * (0.04 * u - droop * Math.sin(u * Math.PI * 0.85) + (u > 0.78 ? (u - 0.78) * 0.16 : 0)), fz * (0.10 + len * u)];
         const e = at(1);
-        fan(fx * 0.10, y, fz * 0.10, e[0], e[1], e[2], 0.32 + 0.11 * rng(), true);
+        fan(fx * 0.10, y, fz * 0.10, e[0], e[1], e[2], (isMajor ? 0.36 : 0.22) + 0.10 * rng(), true);
+        if (isMajor) {
+          tips.push([a, e[0], e[1], e[2]]);
+          if (rng() < 0.72) glints.push([e[0] * 1.12, e[1] + 0.08, e[2] * 1.12, y / H]);
+        }
         const stations = Math.max(3, Math.floor(2.2 + len * 2.3));
         for (let k = 0; k < stations; k++) for (const sign of [-1, 1]) {
-          const u = (k + 0.5 + rng() * 0.25) / stations, st = at(u);
-          const s = (0.60 + 0.15 * len) * (1 - 0.48 * u) * (0.78 + 0.42 * rng());
-          const ex = st[0] + fx * s * (0.47 + 0.27 * u) + cx * s * sign * (0.86 - 0.36 * u);
-          const ez = st[2] + fz * s * (0.47 + 0.27 * u) + cz * s * sign * (0.86 - 0.36 * u);
-          const ey = st[1] - s * (0.10 + 0.24 * rng());
-          fan(st[0], st[1], st[2], ex, ey, ez, 0.24 + 0.08 * rng(), true);
+          const u = (k + 0.45 + rng() * 0.25) / stations, st = at(u);
+          const s = (0.64 + 0.16 * len) * (1 - 0.45 * u) * (0.80 + 0.38 * rng());
+          const ex = st[0] + fx * s * (0.48 + 0.26 * u) + cx * s * sign * (0.90 - 0.34 * u);
+          const ez = st[2] + fz * s * (0.48 + 0.26 * u) + cz * s * sign * (0.90 - 0.34 * u);
+          const ey = st[1] - s * (0.12 + 0.22 * rng());
+          fan(st[0], st[1], st[2], ex, ey, ez, 0.26 + 0.08 * rng(), true);
         }
       }
+      if (isMajor && l >= 2 && l <= 18) {
+        tips.sort((p, q) => p[0] - q[0]);
+        tierAnchors.push({ y0, R, tips });
+      }
     }
-    fan(0, H * 0.89, 0, 0, H * 0.99, 0, 0.15, false);
+    fan(0, H * 0.89, 0, 0, H * 0.99, 0, 0.16, false);
     const n = pos.length / 3;
     const P = new Float32Array(pos), Rr = new Float32Array(rnd), I = new Float32Array(info);
     shuffleInterleaved([P, Rr, I], [3, 4, 2], n, rng);
@@ -114,17 +128,79 @@
       cInfo.push(0.5, 0);
     }
     const core = geo({ position: [new Float32Array(cPos), 3], aRnd: [new Float32Array(cRnd), 4], aInfo: [new Float32Array(cInfo), 2] });
-    return { solid, mist, core, count: n };
+    return { solid, mist, core, count: n, tierAnchors, glints };
   }
 
-  // ---------- 丝绸流光彩带 ----------
+  // ---------- 皇家垂挂暖金珍珠星光链 + 冰晶泪滴吊坠（外置贴合裙边外空气层不被树叶遮挡） ----------
+  function buildGarlands(tierAnchors) {
+    const rng = U.mulberry32(8825);
+    const pos = [], rnd = [], uu = [], drop = [];
+    for (const tier of tierAnchors) {
+      const tips = tier.tips;
+      const m = tips.length;
+      if (m < 4) continue;
+      for (let i = 0; i < m; i++) {
+        const A = tips[i], B = tips[(i + 1) % m];
+        const segN = 16;
+        const sag = 0.28 + 0.16 * (tier.R / R0);
+        for (let k = 0; k <= segN; k++) {
+          const s = k / segN;
+          let bx = U.lerp(A[1], B[1], s), by = U.lerp(A[2], B[2], s), bz = U.lerp(A[3], B[3], s);
+          const rad = Math.hypot(bx, bz) || 1;
+          const targetR = Math.max(rad * 1.12, tier.R * 1.14 + 0.16);
+          const scaleR = targetR / rad;
+          bx *= scaleR; bz *= scaleR;
+          by -= Math.sin(s * Math.PI) * sag;
+          pos.push(bx, by, bz);
+          rnd.push(rng(), rng(), rng(), rng());
+          uu.push(U.clamp(by / H, 0, 1));
+          drop.push(0);
+          if (k === Math.floor(segN / 2)) {
+            for (let d = 1; d <= 3; d++) {
+              pos.push(bx * 1.01, by - d * 0.105, bz * 1.01);
+              rnd.push(rng(), rng(), rng(), 1.05 - d * 0.22);
+              uu.push(U.clamp(by / H, 0, 1));
+              drop.push(1);
+            }
+          }
+        }
+      }
+    }
+    return geo({
+      position: [new Float32Array(pos), 3],
+      aRnd: [new Float32Array(rnd), 4],
+      aU: [new Float32Array(uu), 1],
+      aDrop: [new Float32Array(drop), 1],
+    });
+  }
+
+  // ---------- 十字拉丝星芒闪钻层 ----------
+  function buildGlints(rawGlints) {
+    const rng = U.mulberry32(9912);
+    const pos = [], rnd = [], birth = [];
+    const targetN = Math.min(280, rawGlints.length);
+    for (let i = 0; i < targetN; i++) {
+      const idx = Math.floor((i / targetN) * rawGlints.length);
+      const g = rawGlints[idx];
+      pos.push(g[0], g[1], g[2]);
+      rnd.push(rng(), rng(), rng(), rng());
+      birth.push(T.garland0 + (1 - g[3]) * (T.garland1 - T.garland0) + rng() * 0.35);
+    }
+    return geo({
+      position: [new Float32Array(pos), 3],
+      aRnd: [new Float32Array(rnd), 4],
+      aBirth: [new Float32Array(birth), 1],
+    });
+  }
+
+  // ---------- 双螺旋丝绸流光彩带（主星雾丝带 + 副香槟真金丝螺旋） ----------
   function buildRibbon() {
     const rng = U.mulberry32(77);
     const pos = [], rnd = [], uu = [], kind = [];
     const M = 1000, cum = new Float32Array(M + 1), p0 = [0, 0, 0], p1 = [0, 0, 0];
-    ribbonPos(0, p0);
+    ribbonPos(0, p0, 0);
     for (let i = 1; i <= M; i++) {
-      ribbonPos(i / M, p1);
+      ribbonPos(i / M, p1, 0);
       cum[i] = cum[i - 1] + Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
       p0[0] = p1[0]; p0[1] = p1[1]; p0[2] = p1[2];
     }
@@ -137,16 +213,19 @@
       return (lo - 1 + f) / M;
     };
     const tmp = [0, 0, 0];
-    const add = (n, k, w) => {
+    const add = (n, k, w, phaseOff) => {
       for (let i = 0; i < n; i++) {
         const u = uAtDist(((i + rng()) / n) * total);
-        ribbonPos(u, tmp);
+        ribbonPos(u, tmp, phaseOff || 0);
         pos.push(tmp[0] + (rng() - 0.5) * w, tmp[1] + (rng() - 0.5) * w, tmp[2] + (rng() - 0.5) * w);
         rnd.push(rng(), rng(), rng(), rng()); uu.push(u); kind.push(k);
       }
     };
-    add(14000, 0, 0.042); add(7500, 1, 0.068); add(2500, 2, 0.05);
-    add((matchMedia('(pointer:coarse)').matches || innerWidth < 700) ? 1800 : 3000, 3, 0.024);
+    add(14500, 0, 0.052, 0); add(7500, 1, 0.088, 0); add(2600, 2, 0.058, 0);
+    const small = matchMedia('(pointer:coarse)').matches || innerWidth < 700;
+    add(small ? 1800 : 3000, 3, 0.026, 0);
+    // 副螺旋香槟真金流光带（与主螺旋相位差 Math.PI）
+    add(small ? 2200 : 3600, 4, 0.024, Math.PI);
     return geo({ position: [new Float32Array(pos), 3], aRnd: [new Float32Array(rnd), 4], aU: [new Float32Array(uu), 1], aKind: [new Float32Array(kind), 1] });
   }
 
@@ -211,6 +290,12 @@
         rnd.push(rng(), rng(), rng(), rng()); edge.push(0.22 * (1 - a - b));
       }
     }
+      // 伯利恒斜向斜十字四芒副刺（增添皇家切面星钻高级感）
+      for (let k = 0; k < 4; k++) {
+        const a = Math.PI / 4 + k * Math.PI / 2;
+        const tip = [Math.cos(a) * 0.72, Math.sin(a) * 0.72, 0];
+        seg([0, 0, 0.16], tip, 120, 0.78, 0.024, 0.055);
+      }
     for (let i = 0; i < 480; i++) {
       const a = rng() * Math.PI * 2, r = 0.72 + Math.pow(rng(), 0.6) * 0.95;
       pos.push(Math.cos(a) * r, Math.sin(a) * r, (rng() - 0.5) * 0.55);
@@ -542,11 +627,21 @@
       shadowMesh.rotation.x = -Math.PI / 2; shadowMesh.position.y = 0.008; shadowMesh.renderOrder = 0;
       sc.add(shadowMesh);
 
-      // 彩带
+      // 彩带与珍珠星光链、十字星芒闪钻
       this.ribbonU = { uTime, uPx, uHead: { value: 0 }, uMix: { value: 0 }, uH: { value: H }, uDur: { value: T.ribbon1 - T.ribbon0 }, uColA: colU(), uColB: colU(), uRose: { value: 0 } };
       const ribbon = new THREE.Points(buildRibbon(), pointsMat(S.ribbonVert, S.glowFrag, this.ribbonU));
       ribbon.renderOrder = 11; ribbon.frustumCulled = false;
       this.treeGroup.add(ribbon);
+
+      this.garlandU = { uTime, uPx, uT0: { value: T.garland0 }, uT1: { value: T.garland1 }, uRose: { value: 0 } };
+      const garlands = new THREE.Points(buildGarlands(tree.tierAnchors), pointsMat(S.garlandVert, S.glowFrag, this.garlandU));
+      garlands.renderOrder = 12; garlands.frustumCulled = false;
+      this.treeGroup.add(garlands); this.garlandParticles = garlands;
+
+      this.glintU = { uTime, uPx, uRose: { value: 0 } };
+      const glints = new THREE.Points(buildGlints(tree.glints), pointsMat(S.glintVert, S.glintFrag, this.glintU));
+      glints.renderOrder = 15; glints.frustumCulled = false;
+      this.treeGroup.add(glints); this.glintParticles = glints;
 
       // 灯串
       const bulbs = new THREE.Points(buildBulbs(), pointsMat(S.bulbVert, S.glowFrag, { uTime, uPx, uT0: { value: T.bulbs0 }, uT1: { value: T.bulbs1 } }));
@@ -608,11 +703,13 @@
       this.bgMat.uniforms.uMetB = this.metU.uMetB;
       this.bgMat.uniforms.uMetOn = this.metU.uOn;
 
-      // 星心柔光
-      this.flareGeo = geo({ position: [new Float32Array(3), 3], aCol: [new Float32Array(3), 3], aSize: [new Float32Array(1), 1] });
+      // 电影级星心与领航彗星耀斑（4 个耀斑点：0=顶饰柔光, 1=主领航彗星头, 2=副金丝彗星头, 3=降落冲击瞬闪）
+      this.flareGeo = geo({ position: [new Float32Array(12), 3], aCol: [new Float32Array(12), 3], aSize: [new Float32Array(4), 1] });
       const flares = new THREE.Points(this.flareGeo, pointsMat(S.flareVert, S.flareFrag, { uPx }, { depthTest: false }));
       flares.renderOrder = 20; flares.frustumCulled = false;
       sc.add(flares);
+      this._ribPos = [0, 0, 0];
+      this._ribPos2 = [0, 0, 0];
     }
 
     _buildPost() {
@@ -691,6 +788,8 @@
       const rose = cfg.color === 'rose';
       this.treeU.uRose.value = rose ? 1 : 0;
       this.ribbonU.uRose.value = rose ? 1 : .24;
+      this.garlandU.uRose.value = rose ? 1 : 0;
+      this.glintU.uRose.value = rose ? 1 : 0;
       this.starU.uRose.value = rose ? 1 : 0;
       this.galaxyU.uRose.value = rose ? 1 : 0;
       this.bgMat.uniforms.uRose.value = rose ? 1 : 0;
@@ -741,17 +840,59 @@
       const rx = (t - T.ribbon0) / rdur;
       this.ribbonU.uHead.value = rx <= 0 ? -0.01 : (rx < RA ? rx * rx / (2 * RA) : rx - RA / 2);
 
-      // 星星与爱心
-      const mv = U.easeInOutSine(U.clamp((t - T.starMove0) / (T.starMove1 - T.starMove0), 0, 1));
-      const sy = U.lerp(5.4, H + 0.5, mv), ss = U.lerp(3.0, 0.70, mv);
-      this.starGroup.position.set(0, sy + LIFT, 0);
-      this.starGroup.scale.setScalar(ss);
+      // V23 树顶原位加冕绽放：彗星冲顶瞬间由星光核心轰然凝结
+      const crownPop = U.easeOutBack(U.clamp((t - T.starForm0) / 0.95, 0, 1));
+      const starVis = t >= T.starForm0 - 0.15 ? 1 : 0;
+      this.starGroup.visible = starVis > 0;
+      this.starGroup.position.set(0, H + 0.52 + LIFT, 0);
+      this.starGroup.scale.setScalar(U.lerp(0.18, 0.72, Math.max(0.05, crownPop)));
       this.starGroup.rotation.y = rose ? orbit + Math.sin(t * .65) * .16 : Math.sin(t * 0.7) * 0.55;
-      this.starU.uBright.value = U.lerp(1.02, rose ? .82 : .42, mv);
+      this.starU.uBright.value = U.lerp(1.18, rose ? .84 : .46, U.smooth(T.starForm0, T.starForm1 + 0.6, t));
+
       const fp = this.flareGeo.attributes;
-      fp.position.setXYZ(0, 0, sy + LIFT, 0);
-      fp.aSize.setX(0, ss * (rose ? .54 : .92) * U.smooth(T.starForm1 - 0.8, T.starForm1 + 0.3, t));
-      fp.aCol.setXYZ(0, rose ? 1.0 : .70, rose ? .65 : .90, rose ? .85 : 1.0);
+      // 0: 顶饰呼吸柔晕
+      fp.position.setXYZ(0, 0, H + 0.52 + LIFT, 0);
+      fp.aSize.setX(0, (rose ? .58 : .96) * U.smooth(T.starForm0, T.starForm1 + 0.25, t));
+      fp.aCol.setXYZ(0, rose ? 1.0 : .74, rose ? .68 : .92, rose ? .86 : 1.0);
+
+      // 1 & 2: 第一幕天降许愿彗星弧线坠地 -> 第二幕双螺旋领航彗星冲顶耀斑
+      const rotY = this.treeGroup.rotation.y;
+      const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+      if (t >= T.wish0 && t < T.wish1) {
+        const w = U.easeInOutCubic((t - T.wish0) / (T.wish1 - T.wish0));
+        const wx = U.lerp(-5.2, 0.0, w);
+        const wy = U.lerp(13.5, 0.45, w * w) + Math.sin(w * Math.PI) * 1.4;
+        const wz = U.lerp(-2.5, 0.0, w);
+        fp.position.setXYZ(1, wx, wy, wz);
+        fp.aSize.setX(1, U.lerp(1.1, 2.2, w));
+        fp.aCol.setXYZ(1, 1.0, 0.92, 0.72);
+        fp.position.setXYZ(2, wx - 0.18, wy + 0.28, wz - 0.12);
+        fp.aSize.setX(2, 0.75 * (1 - 0.3 * w));
+        fp.aCol.setXYZ(2, 0.72, 0.90, 1.0);
+        fp.aSize.setX(3, 0);
+      } else if (t >= T.ribbon0 && t < T.ribbon1 + 0.75) {
+        const headU = U.clamp(this.ribbonU.uHead.value, 0, 1);
+        ribbonPos(headU, this._ribPos, 0);
+        ribbonPos(headU, this._ribPos2, Math.PI);
+        const lx1 = this._ribPos[0], ly1 = this._ribPos[1] + LIFT, lz1 = this._ribPos[2];
+        const lx2 = this._ribPos2[0], ly2 = this._ribPos2[1] + LIFT, lz2 = this._ribPos2[2];
+        const env = U.smooth(T.ribbon0, T.ribbon0 + 0.18, t) * (1 - U.smooth(T.ribbon1 - 0.05, T.ribbon1 + 0.72, t));
+        fp.position.setXYZ(1, lx1 * cosR + lz1 * sinR, ly1, -lx1 * sinR + lz1 * cosR);
+        fp.aSize.setX(1, 2.35 * env);
+        fp.aCol.setXYZ(1, rose ? 1.0 : 0.85, rose ? 0.78 : 0.96, rose ? 0.92 : 1.0);
+        fp.position.setXYZ(2, lx2 * cosR + lz2 * sinR, ly2, -lx2 * sinR + lz2 * cosR);
+        fp.aSize.setX(2, 1.65 * env);
+        fp.aCol.setXYZ(2, 1.0, 0.86, 0.52);
+        // 冲顶瞬闪加冕耀斑
+        const crownBurst = Math.exp(-Math.pow((t - T.starForm0) / 0.28, 2));
+        fp.position.setXYZ(3, 0, H + 0.52 + LIFT, 0);
+        fp.aSize.setX(3, 3.6 * crownBurst);
+        fp.aCol.setXYZ(3, 1.0, 0.95, 0.82);
+      } else {
+        fp.aSize.setX(1, 0);
+        fp.aSize.setX(2, 0);
+        fp.aSize.setX(3, 0);
+      }
       fp.position.needsUpdate = fp.aSize.needsUpdate = fp.aCol.needsUpdate = true;
 
       this.snowU.uOn.value = cfg.snow ? 1 : 0;
@@ -789,6 +930,7 @@
       }
 
       const r = this.renderer;
+      if (this.onBeforeRender) this.onBeforeRender(t, cfg, cam);
       r.setRenderTarget(this.rtScene);
       r.setClearColor(0x000000, 1);
       r.clear(true, true, true);

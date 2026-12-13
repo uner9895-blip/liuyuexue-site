@@ -39,9 +39,10 @@ function loadSleigh(){
     if(bg){bg.uSleigh.value=sleighTex;bg.uSleighReady.value=reduce?0:1;}
   };
   im.onerror=()=>{sleighReady=false;if(bg)bg.uSleighReady.value=0;};
-  im.src='assets/sleigh-v13.svg?v=22';
+  im.src='assets/sleigh-v13.svg?v=23';
 }
-try{engine=new Engine(canvas);bindUniforms();loadSleigh();}catch(e){fail(e);return}
+let fawnCtrl=null;
+try{engine=new Engine(canvas);bindUniforms();loadSleigh();if(window.CrystalFawn)fawnCtrl=window.CrystalFawn.attachToEngine(engine,canvas);}catch(e){fail(e);return}
 function info(s){$('count').textContent=s||((cursor+1)+' / '+list.length+' · 每 8 秒切换')}
 function dispose(p){if(p&&p!==incoming&&p!==previous)p.tex.dispose()}
 function load(url){return new Promise((resolve,reject)=>{const im=new Image();let done=false;const timer=setTimeout(()=>{done=true;reject(Error('timeout'))},9000);im.crossOrigin='anonymous';im.onload=()=>{if(done)return;done=true;clearTimeout(timer);try{const c=document.createElement('canvas'),ratio=Math.min(1,1440/Math.max(im.naturalWidth,im.naturalHeight));c.width=Math.max(1,Math.round(im.naturalWidth*ratio));c.height=Math.max(1,Math.round(im.naturalHeight*ratio));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;resolve({tex,aspect:c.width/c.height})}catch(e){reject(e)}};im.onerror=()=>{if(done)return;done=true;clearTimeout(timer);reject(Error('load'))};im.src=url})}
@@ -66,12 +67,19 @@ function skyNext(){clearTimeout(skyTimer);if(!auroraMode){skyStarted=false;retur
 function startSky(){if(!auroraMode||window.winterIntroActive)return;if(!skyStarted){skyStarted=true;skyNext()}else if(sky.paused)sky.play().catch(()=>{})}
 sky.addEventListener('playing',()=>{if(!sky.videoWidth)return;slowSky();clearTimeout(skyTimer);if(!skyTexture){skyTexture=new THREE.VideoTexture(sky);skyTexture.minFilter=THREE.LinearFilter;skyTexture.generateMipmaps=false;}bg.uVideo.value=skyTexture;bg.uVideoAspect.value=sky.videoWidth/sky.videoHeight;skyReady=true;if(auroraMode&&!photoMode)info('真实极光 · 0.35× 慢速播放 · NASA/Mike Toillion')});
 sky.addEventListener('error',()=>{if(skyIndex<skySources.length)skyNext();else{skyReady=false;info('视频暂不可用，保留星夜背景')}});
-let pts=new Map(),oldPair=null,mode='orbit',lastDrag=-Infinity;
+let pts=new Map(),oldPair=null,mode='orbit',lastDrag=-Infinity,petId=null,petLast=0;
 function statePair(){const p=[...pts.values()];return p.length===2?{d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),x:(p[0][0]+p[1][0])/2,y:(p[0][1]+p[1][1])/2}:null}
 function pan(dx,dy){cfg.panX=U.clamp(cfg.panX+dx/innerWidth*12,-4.5,4.5);cfg.panY=U.clamp(cfg.panY-dy/innerHeight*13,-3.5,3.5)}
-function move(id,x,y){if(!pts.has(id))return;const p=pts.get(id);pts.set(id,[x,y]);if(Math.hypot(x-p[0],y-p[1])<.7)return;lastDrag=performance.now();if(pts.size===1){if(mode==='pan')pan(x-p[0],y-p[1]);else{cfg.orbit-=(x-p[0])*.009;cfg.elevation=U.clamp(cfg.elevation+(y-p[1])*.004,-.32,.48)}}else if(pts.size===2){const n=statePair();if(oldPair&&oldPair.d>5){cfg.zoom=U.clamp(cfg.zoom*n.d/oldPair.d,.65,1.65);pan(n.x-oldPair.x,n.y-oldPair.y)}oldPair=n}}
-function down(id,x,y){if(pts.size>=2)return;pts.set(id,[x,y]);oldPair=statePair();}
-function end(id){pts.delete(id);oldPair=statePair()}
+function move(id,x,y){
+  if(petId===id){const n=performance.now();if(fawnCtrl&&fawnCtrl.hitTest(x,y)&&n-petLast>180){petLast=n;fawnCtrl.triggerPet(t)}return}
+  if(!pts.has(id))return;const p=pts.get(id);pts.set(id,[x,y]);if(Math.hypot(x-p[0],y-p[1])<.7)return;lastDrag=performance.now();if(pts.size===1){if(mode==='pan')pan(x-p[0],y-p[1]);else{cfg.orbit-=(x-p[0])*.009;cfg.elevation=U.clamp(cfg.elevation+(y-p[1])*.004,-.32,.48)}}else if(pts.size===2){const n=statePair();if(oldPair&&oldPair.d>5){cfg.zoom=U.clamp(cfg.zoom*n.d/oldPair.d,.65,1.65);pan(n.x-oldPair.x,n.y-oldPair.y)}oldPair=n}
+}
+function down(id,x,y){
+  if(pts.size===0&&fawnCtrl&&fawnCtrl.hitTest(x,y)){petId=id;petLast=performance.now();fawnCtrl.triggerPet(t);return}
+  if(petId!==null)petId=null;
+  if(pts.size>=2)return;pts.set(id,[x,y]);oldPair=statePair();
+}
+function end(id){if(petId===id){petId=null;return}pts.delete(id);oldPair=statePair()}
 if('ontouchstart' in window||navigator.maxTouchPoints>0){
 canvas.addEventListener('touchstart',e=>{e.preventDefault();for(const p of e.changedTouches)down(p.identifier,p.clientX,p.clientY)},{passive:false});
 canvas.addEventListener('touchmove',e=>{e.preventDefault();for(const p of e.changedTouches)move(p.identifier,p.clientX,p.clientY)},{passive:false});
@@ -94,7 +102,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
   try{
     engine=new Engine(canvas);
     if(skyTexture){skyTexture=new THREE.VideoTexture(sky);skyTexture.minFilter=THREE.LinearFilter;skyTexture.generateMipmaps=false;}
-    bindUniforms();playing=true;last=0;resize();engine.render(t,cfg);requestAnimationFrame(frame);
+    bindUniforms();if(window.CrystalFawn)fawnCtrl=window.CrystalFawn.attachToEngine(engine,canvas);playing=true;last=0;resize();engine.render(t,cfg);requestAnimationFrame(frame);
   }catch(e){fail(e)}
 });
 try{resize();engine.render(t,cfg);status.hidden=true}catch(e){fail(e);return}
@@ -120,7 +128,7 @@ function openMemory(){
   memoryOpen=true;portalShowing=false;setPortalBusy(true);sky.pause();
   clearTimeout(suspendTimer);clearTimeout(portalFallbackTimer);
   memoryFrame.classList.remove('show');memoryFrame.hidden=false;
-  memoryFrame.src='gallery.html?v=22'+location.hash;
+  memoryFrame.src='gallery.html?v=23'+location.hash;
   portalFallbackTimer=setTimeout(revealMemory,1800);
 }
 function closeMemory(){

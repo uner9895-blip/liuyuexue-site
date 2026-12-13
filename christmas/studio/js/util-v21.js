@@ -53,20 +53,21 @@
     return { a: U.CYCLE[i % U.CYCLE.length], b: U.CYCLE[(i + 1) % U.CYCLE.length], mix: U.smooth(U.CYCLE_HOLD, per, f), idx: i };
   };
 
-  // 主时间轴（秒）：紧凑流畅开场，消除初期暗场空窗
+  // V23 四幕式电影级星愿彗星开场时间轴（秒）
   U.T = {
-    portal0: 0.0, portal1: 2.2,
-    starForm0: 0.05, starForm1: 1.55,
-    starMove0: 1.75, starMove1: 4.9,
-    ring0: 0.25, ring1: 2.3,
-    ribbon0: 1.05, ribbon1: 5.3,
-    tree0: 1.45, tree1: 5.1,
-    orn0: 5.2, orn1: 7.3,
-    bulbs0: 6.0, bulbs1: 7.5,
-    text0: 6.2,
-    fw0: 5.4,
-    meteor0: 1.8,
-    pan0: 4.5, pan1: 9.5,
+    wish0: 0.05, wish1: 0.90,
+    portal0: 0.82, portal1: 2.85,
+    ring0: 0.85, ring1: 2.95,
+    ribbon0: 0.90, ribbon1: 4.35,
+    tree0: 1.10, tree1: 4.55,
+    starForm0: 3.55, starForm1: 4.65,
+    garland0: 4.10, garland1: 5.55,
+    orn0: 4.55, orn1: 6.35,
+    bulbs0: 4.85, bulbs1: 6.25,
+    text0: 5.8,
+    fw0: 5.05,
+    meteor0: 1.6,
+    pan0: 4.0, pan1: 9.0,
   };
 
   // 烟花
