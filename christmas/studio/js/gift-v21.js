@@ -4,11 +4,44 @@
 const $=id=>document.getElementById(id), canvas=$('gl'), status=$('status'), cfg={color:'ice',bg:2,snow:true,fireworks:true,meteors:true,zoom:1,angle:0,orbit:0,elevation:0,panX:0,panY:0};
 const defaultPhotos=["https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Aurora_Over_Skaters_Cabin_Tongass_HEH_02_%2852503198565%29.jpg/960px-Aurora_Over_Skaters_Cabin_Tongass_HEH_02_%2852503198565%29.jpg","https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Milky_way_above_the_mountains.jpg/1280px-Milky_way_above_the_mountains.jpg","https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Early_evening%2C_Denali_Headquarters_area_%28ad0090b8-7030-4ed8-a9a0-68b07aed32f6%29.jpg/1280px-Early_evening%2C_Denali_Headquarters_area_%28ad0090b8-7030-4ed8-a9a0-68b07aed32f6%29.jpg"];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let engine,playing=true,auto=!reduce,t=reduce?10:0,last=0,q=1,slow=0,fast=0;
+let engine,bg,pixel,playing=true,auto=!reduce,t=reduce?10:0,last=0,q=1,slow=0,fast=0;
 function fail(e){console.error(e);playing=false;status.hidden=false;status.textContent='此浏览器暂时无法启用三维渲染。';const a=document.createElement('a');a.href='../?v=4';a.textContent='打开兼容版本';status.append(document.createElement('br'),a)}
-try{engine=new Engine(canvas)}catch(e){fail(e);return}
-const bg=engine.bgMat.uniforms;const pixel=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat);pixel.needsUpdate=true;bg.uPhotoA.value=pixel;bg.uPhotoB.value=pixel;bg.uSleigh.value=pixel;new THREE.TextureLoader().load('assets/sleigh-v13.svg',tex=>{tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;bg.uSleigh.value=tex;bg.uSleighReady.value=reduce?0:1;},undefined,()=>{bg.uSleighReady.value=0});
 let list=defaultPhotos.slice(),local=[],cursor=-1,previous=null,incoming=null,fadeStart=0,busy=false,generation=0,paused=false,wait=0,photoMode=false,auroraMode=false,skyReady=false,skyTexture=null;
+const sleighCanvas=document.createElement('canvas');sleighCanvas.width=1024;sleighCanvas.height=256;
+let sleighReady=false,sleighTex=null;
+function bindUniforms(){
+  bg=engine.bgMat.uniforms;
+  pixel=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat);
+  pixel.needsUpdate=true;
+  bg.uPhotoA.value=(previous&&previous.tex)||pixel;
+  bg.uPhotoB.value=(incoming&&incoming.tex)||(previous&&previous.tex)||pixel;
+  bg.uPhotoAspectA.value=previous?previous.aspect:1;
+  bg.uPhotoAspectB.value=incoming?incoming.aspect:(previous?previous.aspect:1);
+  bg.uVideo.value=skyTexture||pixel;
+  if(sleighReady){
+    sleighTex=new THREE.CanvasTexture(sleighCanvas);sleighTex.minFilter=THREE.LinearFilter;sleighTex.generateMipmaps=false;
+    bg.uSleigh.value=sleighTex;bg.uSleighReady.value=reduce?0:1;
+  }else{
+    bg.uSleigh.value=pixel;bg.uSleighReady.value=0;
+  }
+}
+function loadSleigh(){
+  const im=new Image();
+  im.onload=()=>{
+    const ctx=sleighCanvas.getContext('2d');
+    ctx.clearRect(0,0,1024,256);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    const nw=im.naturalWidth||320,nh=im.naturalHeight||80,sc=Math.min(1024/nw,256/nh);
+    const dw=nw*sc,dh=nh*sc;
+    ctx.drawImage(im,(1024-dw)*0.5,(256-dh)*0.5,dw,dh);
+    sleighReady=true;
+    if(!sleighTex){sleighTex=new THREE.CanvasTexture(sleighCanvas);sleighTex.minFilter=THREE.LinearFilter;sleighTex.generateMipmaps=false;}
+    else sleighTex.needsUpdate=true;
+    if(bg){bg.uSleigh.value=sleighTex;bg.uSleighReady.value=reduce?0:1;}
+  };
+  im.onerror=()=>{sleighReady=false;if(bg)bg.uSleighReady.value=0;};
+  im.src='assets/sleigh-v13.svg?v=22';
+}
+try{engine=new Engine(canvas);bindUniforms();loadSleigh();}catch(e){fail(e);return}
 function info(s){$('count').textContent=s||((cursor+1)+' / '+list.length+' · 每 8 秒切换')}
 function dispose(p){if(p&&p!==incoming&&p!==previous)p.tex.dispose()}
 function load(url){return new Promise((resolve,reject)=>{const im=new Image();let done=false;const timer=setTimeout(()=>{done=true;reject(Error('timeout'))},9000);im.crossOrigin='anonymous';im.onload=()=>{if(done)return;done=true;clearTimeout(timer);try{const c=document.createElement('canvas'),ratio=Math.min(1,1440/Math.max(im.naturalWidth,im.naturalHeight));c.width=Math.max(1,Math.round(im.naturalWidth*ratio));c.height=Math.max(1,Math.round(im.naturalHeight*ratio));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;resolve({tex,aspect:c.width/c.height})}catch(e){reject(e)}};im.onerror=()=>{if(done)return;done=true;clearTimeout(timer);reject(Error('load'))};im.src=url})}
@@ -54,19 +87,59 @@ $('viewReset').onclick=()=>{Object.assign(cfg,{orbit:0,elevation:0,panX:0,panY:0
 const audio=$('piano');
 window.addEventListener('winter:enter',()=>{t=reduce?14:0;last=0;hidePortal();cfg.angle=0;lastDrag=-Infinity;$('greet').classList.remove('show');startSky();});
 $('readAgain').onclick=()=>{$('letter').close();sky.pause();window.dispatchEvent(new Event('winter:letter'));};
-function resize(){const d=Math.min(devicePixelRatio||1,1.6,Math.sqrt(1100000/(innerWidth*innerHeight)))*q;engine.setSize(innerWidth*d,innerHeight*d)}
-addEventListener('resize',resize);canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(Error('context lost'))});
+function resize(){const d=Math.min(devicePixelRatio||1,1.6,Math.sqrt(1100000/(innerWidth*innerHeight)))*q;engine.resume(innerWidth*d,innerHeight*d)}
+addEventListener('resize',resize);
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();playing=false});
+canvas.addEventListener('webglcontextrestored',()=>{
+  try{
+    engine=new Engine(canvas);
+    if(skyTexture){skyTexture=new THREE.VideoTexture(sky);skyTexture.minFilter=THREE.LinearFilter;skyTexture.generateMipmaps=false;}
+    bindUniforms();playing=true;last=0;resize();engine.render(t,cfg);requestAnimationFrame(frame);
+  }catch(e){fail(e)}
+});
 try{resize();engine.render(t,cfg);status.hidden=true}catch(e){fail(e);return}
 
-const memoryPortal=$('memoryPortal'),memoryFrame=$('memoryGallery');let memoryOpen=false;
-function hidePortal(){memoryPortal.hidden=true;memoryPortal.classList.remove('ready')}
-function updatePortal(){if(t>=14&&!window.winterIntroActive&&!memoryOpen){if(memoryPortal.hidden){memoryPortal.hidden=false;requestAnimationFrame(()=>memoryPortal.classList.add('ready'))}}else if(!memoryOpen)hidePortal()}
-function openMemory(){if(memoryOpen)return;memoryOpen=true;hidePortal();sky.pause();memoryFrame.src='gallery.html?v=21'+location.hash;memoryFrame.hidden=false;requestAnimationFrame(()=>memoryFrame.classList.add('show'));memoryFrame.focus()}
-function closeMemory(){if(!memoryOpen)return;memoryFrame.classList.remove('show');memoryFrame.hidden=true;memoryFrame.removeAttribute('src');memoryOpen=false;last=0;updatePortal();startSky()}
+const memoryPortal=$('memoryPortal'),memoryFrame=$('memoryGallery'),portalCap=memoryPortal.querySelector('.memory-caption');
+let memoryOpen=false,portalFallbackTimer=0,suspendTimer=0,portalShowing=false;
+function setPortalBusy(b){
+  memoryPortal.classList.toggle('opening',b);
+  if(portalCap&&portalCap.firstChild)portalCap.firstChild.nodeValue=b?'星门开启中…':'时空之门';
+}
+function hidePortal(){memoryPortal.hidden=true;memoryPortal.classList.remove('ready','opening');setPortalBusy(false);}
+function revealMemory(){
+  if(!memoryOpen||portalShowing)return;
+  portalShowing=true;clearTimeout(portalFallbackTimer);
+  memoryFrame.classList.add('show');
+  hidePortal();
+  clearTimeout(suspendTimer);
+  suspendTimer=setTimeout(()=>{if(memoryOpen&&portalShowing)engine.suspend();},850);
+}
+function updatePortal(){if(t>=8.5&&!window.winterIntroActive&&!memoryOpen){if(memoryPortal.hidden){memoryPortal.hidden=false;requestAnimationFrame(()=>memoryPortal.classList.add('ready'))}}else if(!memoryOpen)hidePortal()}
+function openMemory(){
+  if(memoryOpen)return;
+  memoryOpen=true;portalShowing=false;setPortalBusy(true);sky.pause();
+  clearTimeout(suspendTimer);clearTimeout(portalFallbackTimer);
+  memoryFrame.classList.remove('show');memoryFrame.hidden=false;
+  memoryFrame.src='gallery.html?v=22'+location.hash;
+  portalFallbackTimer=setTimeout(revealMemory,1800);
+}
+function closeMemory(){
+  if(!memoryOpen)return;
+  clearTimeout(portalFallbackTimer);clearTimeout(suspendTimer);
+  memoryOpen=false;portalShowing=false;last=0;
+  resize();try{engine.render(t,cfg);}catch(_){}
+  memoryFrame.classList.remove('show');
+  setTimeout(()=>{if(!memoryOpen){memoryFrame.hidden=true;memoryFrame.removeAttribute('src');}},320);
+  updatePortal();startSky();
+}
 memoryPortal.onclick=openMemory;
-window.addEventListener('message',ev=>{if(ev.origin===location.origin&&ev.source===memoryFrame.contentWindow&&ev.data&&ev.data.type==='memory:close')closeMemory()});
+window.addEventListener('message',ev=>{
+  if(ev.origin!==location.origin||ev.source!==memoryFrame.contentWindow||!ev.data)return;
+  if(ev.data.type==='memory:ready')revealMemory();
+  else if(ev.data.type==='memory:close')closeMemory();
+});
 window.addEventListener('winter:letter',()=>{if(memoryOpen)closeMemory();hidePortal()});
 
-function frame(now){if(!playing)return;if(window.winterIntroActive||memoryOpen){last=0;requestAnimationFrame(frame);return;}const dt=last?Math.min((now-last)/1000,.08):0;last=now;if(!document.hidden){if(!reduce)t+=dt;else t=Math.max(t,14);if(auto&&now-lastDrag>240)cfg.angle=(cfg.angle+dt*.19)%(Math.PI*2);if(incoming){const m=reduce?1:U.smooth(0,1800,now-fadeStart);bg.uPhotoMix.value=m;if(m>=1){settle();wait=now+8000}}const target=(photoMode&&previous)?0.78:0;bg.uPhotoStrength.value=reduce?target:U.lerp(bg.uPhotoStrength.value,target,1.-Math.exp(-dt*2.2));bg.uVideoStrength.value=U.lerp(bg.uVideoStrength.value,(skyReady&&auroraMode&&!photoMode)?0.60:0,1.-Math.exp(-dt*2.2));if(photoMode&&!paused&&!busy&&now>wait&&t>6)advance();if(t>8)$('greet').classList.add('show');updatePortal();if(dt>.04){slow+=dt;fast=0}else if(dt<.023){fast+=dt;slow=Math.max(0,slow-dt)}if(slow>1&&q>.6){q=Math.max(.6,q*.8);slow=0;resize()}if(fast>8&&q<1){q=Math.min(1,q*1.1);fast=0;resize()}try{engine.render(t,cfg)}catch(e){fail(e);return}}requestAnimationFrame(frame)}
+function frame(now){if(!playing)return;if(window.winterIntroActive||(memoryOpen&&portalShowing)){last=0;requestAnimationFrame(frame);return;}const dt=last?Math.min((now-last)/1000,.08):0;last=now;if(!document.hidden){if(!reduce)t+=dt;else t=Math.max(t,14);if(auto&&now-lastDrag>240)cfg.angle=(cfg.angle+dt*.19)%(Math.PI*2);if(incoming){const m=reduce?1:U.smooth(0,1800,now-fadeStart);bg.uPhotoMix.value=m;if(m>=1){settle();wait=now+8000}}const target=(photoMode&&previous)?0.78:0;bg.uPhotoStrength.value=reduce?target:U.lerp(bg.uPhotoStrength.value,target,1.-Math.exp(-dt*2.2));bg.uVideoStrength.value=U.lerp(bg.uVideoStrength.value,(skyReady&&auroraMode&&!photoMode)?0.60:0,1.-Math.exp(-dt*2.2));if(photoMode&&!paused&&!busy&&now>wait&&t>6)advance();if(t>6.0)$('greet').classList.add('show');updatePortal();if(dt>.04){slow+=dt;fast=0}else if(dt<.023){fast+=dt;slow=Math.max(0,slow-dt)}if(slow>1&&q>.6){q=Math.max(.6,q*.8);slow=0;resize()}if(fast>8&&q<1){q=Math.min(1,q*1.1);fast=0;resize()}try{engine.render(t,cfg)}catch(e){fail(e);return}}requestAnimationFrame(frame)}
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){audio.pause();sky.pause()}else if(auroraMode&&!window.winterIntroActive&&!memoryOpen)startSky()});setSkyButtons('liveSky');info('实时星河 · 默认背景');requestAnimationFrame(frame);
 })();

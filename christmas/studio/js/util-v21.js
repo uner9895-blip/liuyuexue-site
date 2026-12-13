@@ -53,20 +53,20 @@
     return { a: U.CYCLE[i % U.CYCLE.length], b: U.CYCLE[(i + 1) % U.CYCLE.length], mix: U.smooth(U.CYCLE_HOLD, per, f), idx: i };
   };
 
-  // 主时间轴（秒）
+  // 主时间轴（秒）：紧凑流畅开场，消除初期暗场空窗
   U.T = {
-    portal0: 0.0, portal1: 2.6,
-    starForm0: 0.1, starForm1: 2.1,
-    starMove0: 2.8, starMove1: 6.9,
-    ring0: 1.3, ring1: 3.6,
-    tree0: 3.5, tree1: 7.6,
-    ribbon0: 2.5, ribbon1: 7.9,
-    orn0: 8.3, orn1: 10.6,
-    bulbs0: 9.6, bulbs1: 11.0,
-    text0: 10.9,
-    fw0: 7.6,
-    meteor0: 3.2,
-    pan0: 7.0, pan1: 12.5,
+    portal0: 0.0, portal1: 2.2,
+    starForm0: 0.05, starForm1: 1.55,
+    starMove0: 1.75, starMove1: 4.9,
+    ring0: 0.25, ring1: 2.3,
+    ribbon0: 1.05, ribbon1: 5.3,
+    tree0: 1.45, tree1: 5.1,
+    orn0: 5.2, orn1: 7.3,
+    bulbs0: 6.0, bulbs1: 7.5,
+    text0: 6.2,
+    fw0: 5.4,
+    meteor0: 1.8,
+    pan0: 4.5, pan1: 9.5,
   };
 
   // 烟花

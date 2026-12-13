@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#030611"><title>时光有你 · 星河记忆馆</title><style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030610;color:#f0f4ff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:2px solid #d7c28b;outline-offset:4px}button[hidden],[hidden]{display:none!important}#world{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;padding:max(20px,env(safe-area-inset-top)) clamp(14px,3.6vw,28px) max(16px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#02050e78,transparent 24%,transparent 76%,#02050ed9);transition:opacity .5s ease}body[data-mode="end"] #hud,body[data-mode="end"] #import{opacity:0;pointer-events:none}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.mark{font-family:Georgia,"Songti SC",serif;letter-spacing:.18em;font-size:12px;line-height:1.6;color:#e1d4b2;text-shadow:0 1px 10px #000}.mark small{font-size:9px;letter-spacing:.25em;color:#8fa7c9;display:block}.pill{pointer-events:auto;background:#0c1426cc;border:1px solid #b0c9eb44;border-radius:24px;padding:9px 14px;font-size:12px;backdrop-filter:blur(8px);transition:background-color .2s,border-color .2s}.pill:active{background:#29364e}.caption{position:absolute;left:7%;right:7%;top:10.5%;text-align:center;transition:opacity .7s,transform .7s;color:#e4ecfb;pointer-events:none}body[data-mode="portal"] .caption{top:14%}.caption small{font:9px Georgia,serif;letter-spacing:.34em;color:#cdb786;display:block}.caption h1{font:400 clamp(22px,5.6vw,38px) "Songti SC","STSong",Georgia,serif;letter-spacing:.16em;margin:7px 0 6px;text-shadow:0 2px 18px #93baff6b,0 2px 12px #02050e}.caption p{font-size:11px;letter-spacing:.10em;line-height:1.6;color:#afc0dc;margin:0;text-shadow:0 1px 8px #02050e}.foot{margin-top:auto;text-align:center}.index{font:11px Georgia,serif;letter-spacing:.22em;color:#d6c59c;margin:0 0 10px}.progress{height:1px;background:#bacdea24;margin:0 auto 14px;width:min(65vw,350px)}#bar{height:1px;background:linear-gradient(90deg,#9db4dc,#e6cf96);width:0%;transition:width .15s}.controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}.controls .pill{font-size:12px}.note{font-size:10px;color:#95a6c2;letter-spacing:.04em;margin:9px 0 0}.gold{border-color:#c9ab6b8c;color:#f3e1b9;background:#2c2330cc}.veil{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,#101b30d9,#02050ef5);z-index:40;transition:opacity .8s;pointer-events:auto}.veil h2{font:400 27px "Songti SC",Georgia,serif;letter-spacing:.14em;color:#f3e3c1;margin:14px 0}.veil p{font-size:13px;color:#b4c6e2;line-height:1.8;max-width:300px;margin:10px auto}.veil .pill{justify-self:center;margin-top:12px}.sig{font:italic 14px Georgia,serif;color:#d8c69e;letter-spacing:.05em}.mini-ring{width:78px;height:78px;border-radius:50%;border:1px solid #c1d5ee85;box-shadow:0 0 22px #719bd655,inset 0 0 21px #99baff4a;margin:0 auto;position:relative}.mini-ring:after{content:"";position:absolute;inset:9px;border:1px dashed #d7c49b95;border-radius:50%;animation:spin 16s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}#lightbox{position:fixed;inset:0;background:#02050ef0;z-index:80;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:max(16px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));gap:16px;backdrop-filter:blur(12px);pointer-events:auto}#large{max-width:96%;max-height:73dvh;object-fit:contain;border:1px solid #d1b578a0;box-shadow:0 0 36px #aab9e326}#closePic{position:absolute;right:18px;top:max(18px,env(safe-area-inset-top));z-index:85;padding:10px 16px;pointer-events:auto}#lightIndex{font:12px Georgia,serif;letter-spacing:.18em;color:#ccb88c}#ending{background:radial-gradient(ellipse at 50% 34%,#14233ce6,#02050ef7);z-index:50}#ending h2{font-size:clamp(23px,6vw,35px)}#ending .controls{margin-top:18px}#import{position:fixed;right:clamp(14px,3.6vw,28px);top:max(72px,calc(env(safe-area-inset-top) + 52px));z-index:20}#pick{display:none}@media(max-width:440px){.caption{top:13.5%}.caption h1{font-size:24px}.controls .pill{padding:8px 11px;font-size:11px}}@media(max-height:550px){.caption{top:9%}.caption h1{font-size:20px}.caption p{font-size:10px}.top .mark{font-size:10px}.foot .note{display:none}.controls .pill{padding:7px 10px}.progress{margin-bottom:8px}.index{margin-bottom:6px}}@media(prefers-reduced-motion:reduce){.mini-ring:after{animation:none}}
-</style></head><body><canvas id="world" aria-label="星空水面与漂浮照片画廊"></canvas><div id="hud"><div class="top"><div class="mark">时光有你<small>THE MEMORY OF US</small></div><button id="back" class="pill">返回圣诞树</button></div><div class="caption"><small id="chapter">CHAPTER III · THE STARGATE</small><h1 id="title">穿过星河</h1><p id="sub">有些瞬间，值得被永远珍藏。</p></div><div class="foot"><p id="index" class="index">WINTER · 2026</p><div class="progress"><div id="bar"></div></div><div class="controls"><button class="pill" id="prev" hidden>上一张</button><button class="pill" id="pause" hidden>暂停</button><button class="pill" id="next" hidden>下一张</button><button class="pill gold" id="skip" hidden>进入画廊</button><button class="pill gold" id="finish" hidden>最后的祝福</button></div><p class="note" id="hint">星光正为你打开时光的入口</p></div></div><button id="import" class="pill" hidden>选择照片</button><input id="pick" type="file" multiple accept="image/*"><div id="loading" class="veil"><div class="mini-ring"></div><h2>星河记忆馆</h2><p id="loadText">正在唤醒记忆…</p><button class="pill gold" id="loadStart" hidden>开启记忆</button></div><div id="lightbox" hidden role="dialog" aria-modal="true"><button class="pill" id="closePic" type="button">关闭 ×</button><img id="large" alt="记忆照片"><div id="lightIndex"></div><div class="controls"><button class="pill" id="lightPrev">上一张</button><button class="pill" id="lightNext">下一张</button></div></div><div id="ending" class="veil" hidden><div class="sig">For you, always.</div><h2 id="recipient">毕瑞女士</h2><p>谢谢你，让我的时光里有了你。<br>过去的每个瞬间，都值得珍藏。<br>未来的每一天，也想与你一起。</p><p style="color:#e9d4a3;letter-spacing:.2em">圣诞快乐。</p><div class="controls"><button class="pill" id="again">再看一次</button><button class="pill gold" id="endBack">返回星河</button></div></div>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030610;color:#f0f4ff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:2px solid #d7c28b;outline-offset:4px}button[hidden],[hidden]{display:none!important}#world{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;padding:max(20px,env(safe-area-inset-top)) clamp(14px,3.6vw,28px) max(16px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#02050e78,transparent 24%,transparent 76%,#02050ed9);transition:opacity .5s ease}body[data-mode="end"] #hud,body[data-mode="end"] #import{opacity:0;pointer-events:none}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.top-actions{display:flex;gap:8px;align-items:center;pointer-events:auto;flex-shrink:0}.mark{font-family:Georgia,"Songti SC",serif;letter-spacing:.18em;font-size:12px;line-height:1.6;color:#e1d4b2;text-shadow:0 1px 10px #000}.mark small{font-size:9px;letter-spacing:.25em;color:#8fa7c9;display:block}.pill{pointer-events:auto;background:#0c1426cc;border:1px solid #b0c9eb44;border-radius:24px;padding:9px 14px;font-size:12px;backdrop-filter:blur(8px);transition:background-color .2s,border-color .2s;white-space:nowrap}.pill:active{background:#29364e}.caption{position:absolute;left:7%;right:7%;top:10.5%;text-align:center;transition:opacity .7s,transform .7s;color:#e4ecfb;pointer-events:none}body[data-mode="portal"] .caption{top:14%}.caption small{font:9px Georgia,serif;letter-spacing:.34em;color:#cdb786;display:block}.caption h1{font:400 clamp(22px,5.6vw,38px) "Songti SC","STSong",Georgia,serif;letter-spacing:.16em;margin:7px 0 6px;text-shadow:0 2px 18px #93baff6b,0 2px 12px #02050e}.caption p{font-size:11px;letter-spacing:.10em;line-height:1.6;color:#afc0dc;margin:0;text-shadow:0 1px 8px #02050e}.foot{margin-top:auto;text-align:center}.index{font:11px Georgia,serif;letter-spacing:.22em;color:#d6c59c;margin:0 0 10px}.progress{height:1px;background:#bacdea24;margin:0 auto 14px;width:min(65vw,350px)}#bar{height:1px;background:linear-gradient(90deg,#9db4dc,#e6cf96);width:0%;transition:width .15s}.controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}.controls .pill{font-size:12px}.note{font-size:10px;color:#95a6c2;letter-spacing:.04em;margin:9px 0 0}.gold{border-color:#c9ab6b8c;color:#f3e1b9;background:#2c2330cc}.veil{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,#101b30d9,#02050ef5);z-index:40;transition:opacity .8s;pointer-events:auto}.veil h2{font:400 27px "Songti SC",Georgia,serif;letter-spacing:.14em;color:#f3e3c1;margin:14px 0}.veil p{font-size:13px;color:#b4c6e2;line-height:1.8;max-width:300px;margin:10px auto}.veil .pill{justify-self:center;margin-top:12px}.sig{font:italic 14px Georgia,serif;color:#d8c69e;letter-spacing:.05em}.mini-ring{width:78px;height:78px;border-radius:50%;border:1px solid #c1d5ee85;box-shadow:0 0 22px #719bd655,inset 0 0 21px #99baff4a;margin:0 auto;position:relative}.mini-ring:after{content:"";position:absolute;inset:9px;border:1px dashed #d7c49b95;border-radius:50%;animation:spin 16s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}#lightbox{position:fixed;inset:0;background:#02050ef0;z-index:80;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:max(16px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));gap:16px;backdrop-filter:blur(12px);pointer-events:auto}#large{max-width:96%;max-height:73dvh;object-fit:contain;border:1px solid #d1b578a0;box-shadow:0 0 36px #aab9e326}#closePic{position:absolute;right:18px;top:max(18px,env(safe-area-inset-top));z-index:85;padding:10px 16px;pointer-events:auto}#lightIndex{font:12px Georgia,serif;letter-spacing:.18em;color:#ccb88c}#ending{background:radial-gradient(ellipse at 50% 34%,#14233ce6,#02050ef7);z-index:50}#ending h2{font-size:clamp(23px,6vw,35px)}#ending .controls{margin-top:18px}#pick{display:none}@media(max-width:440px){.caption{left:5%;right:5%;top:11.5%}.caption small{font-size:8.5px;letter-spacing:.22em}.caption h1{font-size:24px}.top-actions{gap:6px}.top .pill{padding:8px 11px;font-size:11px}.controls .pill{padding:8px 11px;font-size:11px}}@media(max-height:550px){.caption{top:9%}.caption h1{font-size:20px}.caption p{font-size:10px}.top .mark{font-size:10px}.foot .note{display:none}.controls .pill{padding:7px 10px}.progress{margin-bottom:8px}.index{margin-bottom:6px}}@media(prefers-reduced-motion:reduce){.mini-ring:after{animation:none}}
+</style></head><body><canvas id="world" aria-label="星空水面与漂浮照片画廊"></canvas><div id="hud"><div class="top"><div class="mark">时光有你<small>THE MEMORY OF US</small></div><div class="top-actions"><button id="import" class="pill" hidden>选择照片</button><button id="back" class="pill">返回圣诞树</button></div></div><div class="caption"><small id="chapter">CHAPTER III · THE STARGATE</small><h1 id="title">穿过星河</h1><p id="sub">有些瞬间，值得被永远珍藏。</p></div><div class="foot"><p id="index" class="index">WINTER · 2026</p><div class="progress"><div id="bar"></div></div><div class="controls"><button class="pill" id="prev" hidden>上一张</button><button class="pill" id="pause" hidden>暂停</button><button class="pill" id="next" hidden>下一张</button><button class="pill gold" id="skip" hidden>进入画廊</button><button class="pill gold" id="finish" hidden>最后的祝福</button></div><p class="note" id="hint">星光正为你打开时光的入口</p></div></div><input id="pick" type="file" multiple accept="image/*"><div id="loading" class="veil"><div class="mini-ring"></div><h2>星河记忆馆</h2><p id="loadText">正在唤醒记忆…</p><button class="pill gold" id="loadStart" hidden>开启记忆</button></div><div id="lightbox" hidden role="dialog" aria-modal="true"><button class="pill" id="closePic" type="button">关闭 ×</button><img id="large" alt="记忆照片"><div id="lightIndex"></div><div class="controls"><button class="pill" id="lightPrev">上一张</button><button class="pill" id="lightNext">下一张</button></div></div><div id="ending" class="veil" hidden><div class="sig">For you, always.</div><h2 id="recipient">毕瑞女士</h2><p>谢谢你，让我的时光里有了你。<br>过去的每个瞬间，都值得珍藏。<br>未来的每一天，也想与你一起。</p><p style="color:#e9d4a3;letter-spacing:.2em">圣诞快乐。</p><div class="controls"><button class="pill" id="again">再看一次</button><button class="pill gold" id="endBack">返回星河</button></div></div>
 <script>window.MEMORY_DATA=[];</script>
 <script src="lib/three.min.js"></script>
 <script>
@@ -13,8 +13,8 @@ let dollyZ=0,camX=0,lookX=0,camY=1.92;
 const STEP_Z=3.8, RISE_INTERVAL=1.85;
 
 // 初始化 Three.js WebGL 真实三维水景与水上画廊引擎
-let renderer,scene,camera,reflCam,reflRT,skyDome,waterMesh,waterMat,archGroup,portalGroup,endingHeart;
-let cardGroups=[],archBays=[],archLights=[],walkwayFloor,walkwayLines=[];
+let renderer,scene,camera,reflCam,reflRT,skyDome,waterMesh,waterMat,archGroup,portalGroup,endingHeart,ambientDust;
+let cardGroups=[],archBays=[],archLights=[],walkwayLines=[],sentReady=false;
 const waterClipPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const tmpV=new THREE.Vector3(),tmpProj=new THREE.Vector3();
 
@@ -168,34 +168,41 @@ function initWebGL(){
           wakeGlow+=meniscus*wk.w;
         }
 
-        // 远景收敛波幅避免远方闪烁
+        // 远景收敛波幅 & 黑曜石镜面栈道区域微澜抑制 92%
+        float edgeDist=uDaisHalfW-abs(p.x);
+        float onBridge=uGalleryAmt*smoothstep(-0.08,0.14,edgeDist)*smoothstep(2.0,-4.0,p.y);
+        float bridgeWaveScale=mix(1.0,0.06,onBridge);
         float distDamp=1.0/(1.0+dist*0.025);
-        vec3 N=normalize(vec3(-dHdx*distDamp, 1.0, -dHdz*distDamp));
+        vec3 N=normalize(vec3(-dHdx*distDamp*bridgeWaveScale, 1.0, -dHdz*distDamp*bridgeWaveScale));
         vec3 V=normalize(uCamPos-vWorld);
 
         // 精确平面反射 UV + 物理法线折射偏移
         vec2 ndc=vClip.xy/max(vClip.w,0.0001);
         vec2 baseUV=vec2(ndc.x*0.5+0.5, 1.0-(ndc.y*0.5+0.5));
-        float distortScale=(0.042+0.025*smoothstep(2.0,18.0,dist))*distDamp;
+        float distortScale=(0.042+0.025*smoothstep(2.0,18.0,dist))*distDamp*bridgeWaveScale;
         vec2 reflUV=clamp(baseUV+vec2(N.x*distortScale*0.65, N.z*distortScale*1.35), 0.003, 0.997);
         vec3 reflCol=texture2D(tReflect,reflUV).rgb;
 
-        // Schlick 菲涅尔衰减 + 深邃夜海吸收底色
-        float ndotv=max(dot(N,V),0.02);
-        float fresnel=0.05+0.90*pow(1.0-ndotv,3.4);
+        // Schlick 菲涅尔衰减 + 深邃夜海 / 抛光黑曜石水镜融合
+        float ndotv=clamp(dot(N,V),0.02,1.0);
+        float fresnel=0.05+0.90*pow(clamp(1.0-ndotv,0.0,1.0),3.4);
         vec3 deepWater=vec3(0.009,0.020,0.044);
-        vec3 col=mix(deepWater, reflCol*0.86, clamp(fresnel*1.12, 0.16, 0.88));
+        vec3 deepObsidian=vec3(0.005,0.009,0.020);
+        vec3 baseWaterCol=mix(deepWater,deepObsidian,onBridge);
+        float reflWeight=mix(clamp(fresnel*1.12,0.16,0.88), 0.72+0.20*clamp(1.0-ndotv,0.0,1.0), onBridge);
+        vec3 col=mix(baseWaterCol, reflCol*mix(0.86,0.94,onBridge), reflWeight);
 
         // 迎光波峰微弱高光亮脊
         vec3 Lstar=normalize(vec3(-0.25,0.42,-0.87));
         vec3 Hstar=normalize(Lstar+V);
-        float spec=pow(max(dot(N,Hstar),0.0),72.0)*0.42;
+        float spec=pow(clamp(dot(N,Hstar),0.0,1.0),72.0)*0.42*(1.0-onBridge*0.7);
         col+=vec3(0.65,0.82,1.0)*spec*distDamp;
 
-        // 走廊近水区受两侧壁灯暖色柔光映照
+        // 走廊近水区与黑曜石镜桥边缘受两侧壁灯与香槟金灯槽映照
         if(uGalleryAmt>0.01){
-          float corridorGlow=exp(-abs(abs(p.x)-uDaisHalfW)*0.75)*smoothstep(0.0,-4.0,p.y)*uGalleryAmt;
-          col+=vec3(0.28,0.20,0.10)*corridorGlow*0.18;
+          float corridorGlow=exp(-abs(abs(p.x)-uDaisHalfW)*0.75)*smoothstep(2.0,-4.0,p.y)*uGalleryAmt;
+          float trimSlot=exp(-pow(abs(abs(p.x)-uDaisHalfW*0.86)/0.28,2.0))*smoothstep(2.0,-3.5,p.y)*uGalleryAmt;
+          col+=vec3(0.28,0.20,0.10)*corridorGlow*0.18 + vec3(0.45,0.34,0.17)*trimSlot*0.24;
         }
 
         // 照片破水边缘的柔和湿润水膜辉光
@@ -217,11 +224,55 @@ function initWebGL(){
   // 3D 星门粒子隧道（Portal）
   buildPortalGroup();
 
-  // 水上星河观星长廊（Gallery）
+  // 水上星河观星长廊（Gallery）与漂浮星尘萤火粒子
   buildArchitectureGroup();
+  buildAmbientDust();
 
   // 结尾立体星光粒子心（Ending）
   buildEndingHeart();
+  camera.position.set(0,camY,0);camera.lookAt(0,1.6,-12);
+  if(portalGroup)portalGroup.visible=false;
+}
+
+function buildAmbientDust(){
+  const N=320,pos=[],col=[],rnd=[];
+  for(let i=0;i<N;i++){
+    const hx=((i*97)%1000)/1000, hy=((i*53)%1000)/1000, hz=((i*131)%1000)/1000;
+    pos.push((hx-0.5)*11.0, 0.18+hy*4.1, -2.5-hz*44.0);
+    const warm=(i%3===0);
+    col.push(warm?1.0:0.65, warm?0.86:0.86, warm?0.58:1.0);
+    rnd.push(((i*19)%100)/100, ((i*73)%100)/100, 0.5+((i*41)%100)/100);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('aCol',new THREE.Float32BufferAttribute(col,3));
+  g.setAttribute('aRnd',new THREE.Float32BufferAttribute(rnd,3));
+  const m=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    uniforms:{uTime:{value:0},uAlpha:{value:0},uZ:{value:0}},
+    vertexShader:`
+      attribute vec3 aCol,aRnd;
+      uniform float uTime,uAlpha,uZ;
+      varying vec3 vCol;varying float vA;
+      void main(){
+        vec3 p=position;
+        p.y+=mod(uTime*(0.10+0.12*aRnd.z)+aRnd.x*4.0, 3.6)-1.8;
+        p.y=clamp(p.y, 0.12, 4.4);
+        p.x+=sin(uTime*(0.35+0.3*aRnd.y)+aRnd.x*6.28)*0.45;
+        p.z=mod(p.z+uZ, 44.0)-44.0-uZ;
+        vec4 mv=modelViewMatrix*vec4(p,1.0);
+        gl_Position=projectionMatrix*mv;
+        float tw=0.55+0.45*sin(uTime*(1.4+aRnd.y*1.6)+aRnd.x*31.0);
+        float nearFade=smoothstep(-1.0,-4.0,mv.z)*smoothstep(-44.0,-26.0,mv.z);
+        vCol=aCol;vA=uAlpha*tw*nearFade*(0.35+0.55*aRnd.z);
+        gl_PointSize=vA>0.002?max(1.8,(24.0*aRnd.z)/max(1.0,-mv.z)):0.0;
+      }
+    `,
+    fragmentShader:`varying vec3 vCol;varying float vA;void main(){vec2 c=gl_PointCoord*2.-1.;float d=dot(c,c);if(d>1.)discard;gl_FragColor=vec4(vCol*exp(-d*5.0)*vA,1.0);}`
+  });
+  ambientDust=new THREE.Points(g,m);
+  ambientDust.visible=false;ambientDust.frustumCulled=false;
+  scene.add(ambientDust);
 }
 
 function buildPortalGroup(){
@@ -297,24 +348,14 @@ function buildArchitectureGroup(){
   archGroup=new THREE.Group();
   archGroup.visible=false;
 
-  // 黑曜石哑光大理石中央步道（柔和低光面反射，消除平行白高光带）
-  const walkwayMat=new THREE.MeshStandardMaterial({
-    color:0x09101d,roughness:0.58,metalness:0.24,transparent:true,opacity:0.76,depthWrite:false,clippingPlanes:[waterClipPlane]
-  });
-  walkwayFloor=new THREE.Mesh(new THREE.PlaneGeometry(5.2, 220), walkwayMat);
-  walkwayFloor.rotation.x=-Math.PI/2;
-  walkwayFloor.position.set(0, 0.024, -100);
-  walkwayFloor.renderOrder=1;
-  archGroup.add(walkwayFloor);
-
-  // 香槟黄铜嵌线（4条纵贯嵌线）
+  // 香槟黄铜嵌线（4条纵贯嵌线贴附于黑曜石水镜栈道边缘）
   const brassMat=new THREE.MeshStandardMaterial({
-    color:0xc9a969,roughness:0.44,metalness:0.62,transparent:true,opacity:0.82,clippingPlanes:[waterClipPlane]
+    color:0xd2b372,roughness:0.38,metalness:0.70,transparent:true,opacity:0.86,clippingPlanes:[waterClipPlane]
   });
   for(const lx of [-2.48,-2.34,2.34,2.48]){
-    const strip=new THREE.Mesh(new THREE.PlaneGeometry(0.032, 220), brassMat);
+    const strip=new THREE.Mesh(new THREE.PlaneGeometry(0.034, 220), brassMat);
     strip.rotation.x=-Math.PI/2;
-    strip.position.set(lx, 0.030, -100);
+    strip.position.set(lx, 0.018, -100);
     strip.renderOrder=2;
     archGroup.add(strip);
     walkwayLines.push(strip);
@@ -347,10 +388,6 @@ function buildArchitectureGroup(){
     const z=-3.6-j*STEP_Z;
     bay.position.set(0,0,z);
 
-    const crossLine=new THREE.Mesh(new THREE.PlaneGeometry(4.96,0.022),brassMat);
-    crossLine.rotation.x=-Math.PI/2;crossLine.position.set(0,0.029,0);
-    bay.add(crossLine);
-
     const rib=new THREE.Mesh(arcGeo,archRibMat);
     const ribGold=new THREE.Mesh(arcInnerGeo,trimMat);
     bay.add(rib,ribGold);
@@ -382,7 +419,7 @@ function buildArchitectureGroup(){
     archGroup.add(pl);
     archLights.push(pl);
   }
-  archGroup.userData.mats=[walkwayMat,brassMat,colMat,trimMat,archRibMat,lampCoreMat,lampHaloMat];
+  archGroup.userData.mats=[brassMat,colMat,trimMat,archRibMat,lampCoreMat,lampHaloMat];
   scene.add(archGroup);
 }
 
@@ -405,8 +442,9 @@ function buildEndingHeart(){
 }
 
 function createMipTexture(img){
-  // 将任意尺寸照片绘入 1024x1024 二的幂次画布开启完整 Mipmap 与各向异性过滤，同时零裁剪、物理尺寸由几何体宽高比精确控制
-  const sz=1024;
+  // 移动端使用 512x512（显存直降 75% 防爆卡顿），桌面使用 1024x1024，均开启 Mipmap 与各向异性过滤
+  const isSmall=innerWidth<768||matchMedia('(pointer:coarse)').matches;
+  const sz=isSmall?512:1024;
   const cv=document.createElement('canvas');
   cv.width=sz;cv.height=sz;
   const ctx=cv.getContext('2d');
@@ -464,6 +502,7 @@ function buildCardGroups(){
     grp.userData={
       id:im.id,idx,w,h,
       mats:[backMesh.material,matMesh.material,photoMat,topRim.material,botRim.material,lRim.material,rRim.material],
+      rimMats:[topRim.material,botRim.material,lRim.material,rRim.material],
       photoMesh,
       born:false,bornTime:0,settled:false,
     };
@@ -622,12 +661,13 @@ function updateScene(dt){
       if(local<0){grp.visible=false;return;}
       ud.born=true;
       const u=smooth(0,1.65,local);
-      const move=smooth(1.75,3.05,local);
-      const nearX=slot*gp.riseX, nearZ=gp.riseZ;
+      const move=smooth(1.80,3.20,local);
+      // 破水照片前后左右错落分布，展现层次景深而不并排死板贴脸
+      const nearX=slot*(gp.portrait?0.54:1.08), nearZ=gp.riseZ-(i%3)*0.92;
       x=mix(nearX,targetX,move);
       z=mix(nearZ,targetZ,move);
       y=mix(-(ud.h*sc)*0.52-0.15, targetY, u);
-      yaw=mix(0,targetYaw,move);
+      yaw=mix(slot*-0.10,targetYaw,move);
       alpha=smooth(0,0.38,local);
       emerging=u<0.99;
       wakeAge=local;wakeX=nearX;wakeZ=nearZ;
@@ -662,6 +702,11 @@ function updateScene(dt){
     grp.rotation.y=yaw;
     grp.scale.setScalar(sc);
     for(const m of ud.mats)m.opacity=alpha;
+    if(ud.rimMats){
+      const focusBoost=mode==='gallery'?smooth(1.0,0.0,Math.abs(i-focus)):0.35;
+      const emInt=mix(0.26,0.58+0.06*Math.sin(age*2.2),focusBoost);
+      for(const rm of ud.rimMats)rm.emissiveIntensity=emInt;
+    }
 
     if(wakeAge>=0 && wakeAge<5.0 && wi<6){
       wakes[wi++].set(wakeX,wakeZ,wakeAge,alpha);
@@ -681,7 +726,7 @@ function updateScene(dt){
     }
   });
 
-  // 更新水上星河长廊浮升与动态随行壁灯光源
+  // 更新水上星河长廊浮升、镜面嵌线与动态随行壁灯光源
   if(archGroup && mode==='gallery'){
     const riseH=mix(-1.2,0,easeOut(galleryFade));
     archGroup.position.y=riseH;
@@ -690,10 +735,9 @@ function updateScene(dt){
     waterMat.uniforms.uDaisHalfW.value=2.95*corridorScaleX;
     waterMat.uniforms.uGalleryAmt.value=galleryFade;
     archGroup.userData.mats.forEach((m,idx)=>{
-      const baseOp=idx===0?0.76:idx===1?0.82:idx===5?0.95:idx===6?0.45:1.0;
+      const baseOp=idx===0?0.85:idx===4?0.95:idx===5?0.48:1.0;
       m.opacity=baseOp*galleryFade;
     });
-    if(walkwayFloor)walkwayFloor.position.z=-dollyZ-100;
     for(const strip of walkwayLines)strip.position.z=-dollyZ-100;
     const baseBayZ=Math.floor(dollyZ/STEP_Z)*STEP_Z;
     archBays.forEach((b,j)=>{
@@ -710,6 +754,16 @@ function updateScene(dt){
     waterMat.uniforms.uGalleryAmt.value=0;
   }
 
+  if(ambientDust){
+    const showDust=(mode==='rise'||mode==='gallery');
+    ambientDust.visible=showDust;
+    if(showDust){
+      ambientDust.material.uniforms.uTime.value=age;
+      ambientDust.material.uniforms.uZ.value=dollyZ;
+      ambientDust.material.uniforms.uAlpha.value=mode==='rise'?smooth(0.2,1.6,phase):1.0;
+    }
+  }
+
   camera.position.set(camX, camY, -dollyZ);
   camera.up.set(0,1,0);
   camera.lookAt(lookX, 1.55, -dollyZ-11.0);
@@ -720,8 +774,14 @@ function render(now){
   const dt=last?Math.min(0.06,(now-last)/1000):0;last=now;
   if(!document.hidden && renderer){
     if(!showing && (mode==='portal'||mode==='rise'||mode==='gallery'))updateScene(dt);
-    else if(mode==='end'){
+    else if(mode==='load'){
       age+=dt;
+      if(waterMat)waterMat.uniforms.uGalleryAmt.value=0;
+      if(ambientDust)ambientDust.visible=false;
+      camera.position.set(0,camY,0);camera.lookAt(0,1.6,-12);camera.updateMatrixWorld();
+    }else if(mode==='end'){
+      age+=dt;
+      if(ambientDust)ambientDust.visible=false;
       if(endingHeart){endingHeart.rotation.y=Math.sin(age*0.4)*0.25;}
       camera.position.set(0,1.9,0);camera.lookAt(0,2.5,-8);camera.updateMatrixWorld();
     }
@@ -732,7 +792,7 @@ function render(now){
     waterMat.uniforms.uCamPos.value.copy(camera.position);
 
     // 第一遍：渲染精确平面镜像倒影至 reflRT
-    if(mode==='rise'||mode==='gallery'){
+    if(mode!=='end'){
       reflCam.fov=camera.fov;reflCam.aspect=camera.aspect;reflCam.updateProjectionMatrix();
       reflCam.position.set(camera.position.x, -camera.position.y, camera.position.z);
       reflCam.up.set(0,1,0);
@@ -741,13 +801,11 @@ function render(now){
 
       skyDome.position.copy(reflCam.position);
       waterMesh.visible=false;
-      if(walkwayFloor)walkwayFloor.visible=false;
       renderer.setRenderTarget(reflRT);
       renderer.setClearColor(0x030814,1);
       renderer.clear(true,true,true);
       renderer.render(scene,reflCam);
       waterMesh.visible=true;
-      if(walkwayFloor)walkwayFloor.visible=true;
       skyDome.position.copy(camera.position);
     }
 
@@ -756,6 +814,11 @@ function render(now){
     renderer.setClearColor(0x030814,1);
     renderer.clear(true,true,true);
     renderer.render(scene,camera);
+
+    if(!sentReady&&!standalone){
+      sentReady=true;
+      parent.postMessage({type:'memory:ready'},location.origin);
+    }
   }
   requestAnimationFrame(render);
 }
@@ -846,11 +909,24 @@ canvas.addEventListener('pointercancel',()=>drag=null);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&showing)closePic();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
 document.addEventListener('visibilitychange',()=>last=0);
 
-// 严格保留私人照片加密解锁机制（绝不修改）
+// 严格保留私人照片加密解锁机制（仅增加移动网络断线自动重试，绝不改动解密/格式逻辑）
+async function fetchBinWithRetry(){
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      const res=await fetch('assets/memories-v14.bin',{cache:attempt===0?'force-cache':'default',credentials:'same-origin',referrerPolicy:'no-referrer'});
+      if(!res.ok)throw Error('asset');
+      return new Uint8Array(await res.arrayBuffer());
+    }catch(e){
+      if(attempt===2)throw e;
+      await new Promise(r=>setTimeout(r,500*(attempt+1)));
+    }
+  }
+}
 async function unlock(key){
-  try{const raw=atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4)),keyBytes=Uint8Array.from(raw,x=>x.charCodeAt(0));if(keyBytes.length!==32||!crypto.subtle)throw Error('key');const res=await fetch('assets/memories-v14.bin',{cache:'force-cache',credentials:'same-origin',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('asset');const enc=new Uint8Array(await res.arrayBuffer());if(enc.length<29)throw Error('asset');const k=await crypto.subtle.importKey('raw',keyBytes,'AES-GCM',false,['decrypt']);const plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:enc.slice(0,12)},k,enc.slice(12)));if(String.fromCharCode(...plain.slice(0,4))!=='MEM1')throw Error('format');const count=plain[4],dv=new DataView(plain.buffer);if(count<1||count>30)throw Error('count');let off=5,list=[];for(let j=0;j<count;j++){if(off+4>plain.length)throw Error('length');const size=dv.getUint32(off,false);off+=4;if(size<1||off+size>plain.length)throw Error('length');list.push(URL.createObjectURL(new Blob([plain.slice(off,off+size)],{type:'image/jpeg'})));off+=size;}if(off!==plain.length)throw Error('trailing');urls=list;await load(list,false)}catch(err){$('loadText').textContent='专属照片暂时无法解锁。请检查是否使用完整专属链接。';$('loadStart').hidden=true;$('import').hidden=false;console.warn('Private gallery unavailable',err.message)}
+  try{const raw=atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4)),keyBytes=Uint8Array.from(raw,x=>x.charCodeAt(0));if(keyBytes.length!==32||!crypto.subtle)throw Error('key');const enc=await fetchBinWithRetry();if(enc.length<29)throw Error('asset');const k=await crypto.subtle.importKey('raw',keyBytes,'AES-GCM',false,['decrypt']);const plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:enc.slice(0,12)},k,enc.slice(12)));if(String.fromCharCode(...plain.slice(0,4))!=='MEM1')throw Error('format');const count=plain[4],dv=new DataView(plain.buffer);if(count<1||count>30)throw Error('count');let off=5,list=[];for(let j=0;j<count;j++){if(off+4>plain.length)throw Error('length');const size=dv.getUint32(off,false);off+=4;if(size<1||off+size>plain.length)throw Error('length');list.push(URL.createObjectURL(new Blob([plain.slice(off,off+size)],{type:'image/jpeg'})));off+=size;}if(off!==plain.length)throw Error('trailing');urls=list;await load(list,false)}catch(err){$('loadText').textContent='专属照片暂时无法解锁。请检查是否使用完整专属链接。';$('loadStart').hidden=true;$('import').hidden=false;console.warn('Private gallery unavailable',err.message)}
 }
 
+canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
 initWebGL();
 resize();
 requestAnimationFrame(render);

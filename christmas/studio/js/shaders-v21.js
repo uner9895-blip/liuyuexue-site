@@ -49,12 +49,12 @@
     float r = 1.0 - abs(vnoise(vec2(x*freq*2.3+seed*2.0, seed))*2.0-1.0);
     return base + amp*(n*1.5 - 0.45 + r*0.45);
   }
-  float cover(float y, float edge){ float e = fwidth(y)*1.2; return smoothstep(edge+e, edge-e, y); }
+  float cover(float y, float edge){ float e = 1.8 / max(uRes.y, 1.0); return smoothstep(edge+e, edge-e, y); }
   float g1(float x, float c, float w){ float d = (x-c)/w; return exp(-d*d); }
 
   float pineLayer(vec2 p, float base, float scale, float hmax, float seed){
     float cx = p.x*scale; float id = floor(cx); float cov = 0.0;
-    float e = fwidth(cx)*1.2;
+    float e = scale * 1.5 / max(uRes.x, 1.0);
     for(int k=-1;k<=1;k++){
       float cid = id + float(k);
       float r1 = hash11(cid*1.31+seed), r2 = hash11(cid*2.17+seed*1.7);
@@ -94,8 +94,8 @@
     float u=clamp(along/max(L,.001),0.,1.);
     float gate=smoothstep(-.008,.001,along)*(1.-smoothstep(max(.001,L*.84),max(.002,L),along));
     float width=mix(.0026,.00075,u);
-    float cr=crossd/width; float line=exp(-cr*cr)*gate*pow(1.-u,1.5);
-    float hr=cr/4.6; float haze=exp(-hr*hr)*gate*pow(1.-u,2.0)*.18;
+    float cr=crossd/width; float line=exp(-cr*cr)*gate*pow(clamp(1.-u,0.,1.),1.5);
+    float hr=cr/4.6; float haze=exp(-hr*hr)*gate*pow(clamp(1.-u,0.,1.),2.0)*.18;
     float spark=exp(-dot(q,q)/.000014);
     float bloom=exp(-dot(q,q)/.00019)*.20;
     float flare=exp(-abs(q.x)*95.-abs(q.y)*720.)+exp(-abs(q.y)*95.-abs(q.x)*720.);
@@ -253,7 +253,7 @@
       vec3 moonSurf=moonTone * (0.68 + 0.30*mare - 0.14*detail);
       vec3 earthShine=moonTone * 0.11;
       vec3 moonCol=mix(earthShine, moonSurf * (0.85 + 0.25*mz), phaseLit);
-      float rimMoon=pow(1.0 - mz, 2.2) * phaseLit * 0.24;
+      float rimMoon=pow(clamp(1.0 - mz, 0.0, 1.0), 2.2) * phaseLit * 0.24;
       moonCol += moonTone * rimMoon;
       float haloInner=exp(-r*r*1.65)*.17;
       float haloOuter=exp(-r*r*0.38)*.08;
@@ -265,23 +265,34 @@
       float fly=cycle/10.;
       if(t>=10.&&fly<1.&&uSleighReady>.5){
         float w=min(asp*.66,.38);
-        vec2 center=vec2(-w*.56+(asp+w*1.12)*fly,.82+.025*sin(fly*3.14159));
+        vec2 center=vec2(-w*.56+(asp+w*1.12)*fly,.855+.022*sin(fly*3.14159));
         vec2 delta=p-center;
         vec2 st=delta/vec2(w,w*.25)+.5;
         if(st.x>0.&&st.x<1.&&st.y>0.&&st.y<1.){
           float alpha=texture2D(uSleigh,st).a*visibleSky;
-          float px=1.0/320.0;
-          float aUp=texture2D(uSleigh,st+vec2(-px*1.3, px*1.7)).a*visibleSky;
-          float rim=clamp(alpha - aUp, 0.0, 1.0);
-          vec3 silCol=mix(vec3(.006,.010,.025), vec3(.02,.04,.08), alpha);
-          col=mix(col,silCol,alpha*.94);
-          col+=mix(vec3(.78,.90,1.0), vec3(1.0,.86,.95), uRose*.5)*rim*.68;
+          vec2 px=vec2(1.0/1024.0, 1.0/256.0);
+          float aNei=0.25*(
+            texture2D(uSleigh,st+vec2(-px.x*1.4, px.y*1.4)).a +
+            texture2D(uSleigh,st+vec2( px.x*1.4, px.y*1.4)).a +
+            texture2D(uSleigh,st+vec2(-px.x*1.4,-px.y*1.4)).a +
+            texture2D(uSleigh,st+vec2( px.x*1.4,-px.y*1.4)).a
+          )*visibleSky;
+          float rimSoft=smoothstep(0.02, 0.36, max(0.0, alpha - aNei)) * smoothstep(0.15, 0.85, alpha);
+          vec3 silCol=mix(vec3(.006,.012,.028), vec3(.024,.045,.090), alpha);
+          col=mix(col,silCol,alpha*.92);
+          col+=mix(vec3(.78,.91,1.0), vec3(1.0,.86,.95), uRose*.5)*rimSoft*.55;
         }
         float tx=(p.x-center.x+w*.50)/max(w,.001);
-        float dy=p.y-center.y+.012*sin(tx*13.);
+        float dy1=p.y-center.y+.012*sin(tx*13.);
+        float dy2=p.y-center.y-.008*cos(tx*17.+1.2);
         float sparkW=0.72 + 0.28*sin(tx*65.0 - t*9.0);
-        float trail=(1.-smoothstep(.02,.48,abs(tx)))*smoothstep(-.75,-.04,tx)*exp(-dy*dy/.000018)*sparkW;
-        col+=mix(vec3(.88,.76,.46), vec3(1.0,.78,.88), uRose*.45)*trail*.36*visibleSky;
+        float sparkW2=0.65 + 0.35*sin(tx*95.0 - t*12.5 + 1.8);
+        float env=(1.-smoothstep(.02,.52,abs(tx)))*smoothstep(-.82,-.03,tx);
+        float trail1=env*exp(-dy1*dy1/.000018)*sparkW;
+        float trail2=env*exp(-dy2*dy2/.000042)*sparkW2*.65;
+        vec3 dustCol1=mix(vec3(.92,.78,.48), vec3(1.0,.80,.90), uRose*.45);
+        vec3 dustCol2=mix(vec3(.68,.86,1.0), vec3(.98,.74,.88), uRose*.55);
+        col+=(dustCol1*trail1 + dustCol2*trail2)*.42*visibleSky;
       }
     }
     if(uMetOn>.5){col += meteorLight(p,uMet[0],uMetB[0],t,asp);col += meteorLight(p,uMet[1],uMetB[1],t,asp);}
@@ -298,7 +309,7 @@
     float yn = position.y/uH;
     float birth = uT0 + yn*(uT1-uT0-1.3) + aRnd.x*0.55;
     float pr = clamp((uTime-birth)/1.3, 0.0, 1.0);
-    float e = 1.0 - pow(1.0-pr, 3.0);
+    float e = 1.0 - pow(clamp(1.0-pr, 0.0, 1.0), 3.0);
     float ang = atan(position.z, position.x);
     float rr = length(position.xz);
     float k = 1.0 - e;
@@ -323,24 +334,33 @@
     float radN = clamp(rr / rMax, 0.0, 1.0);
 
     if(uMode < 0.5){
-      // 深邃丝绒暗部 + 树芯次表面透光 + 边缘轮廊光 + 晶钻闪烁
-      float ao = mix(0.40, 1.0, smoothstep(0.14, 0.88, radN));
-      float inner = pow(1.0 - radN, 1.75) * (1.0 - yn * 0.32);
+      // 枝层上表晶亮/下腹丝绒深影对比 + 树芯香槟暖烛漫射 + 零向量安全边缘轮廓光
+      float ao = mix(0.36, 1.0, smoothstep(0.14, 0.88, radN));
+      float inner = pow(clamp(1.0 - radN, 0.0, 1.0), 1.75) * (1.0 - yn * 0.32);
       vec3 coreTint = mix(mix(light, vec3(0.42, 0.90, 1.0), 0.38), mix(light, vec3(1.0, 0.70, 0.88), 0.38), uRose);
-      vec3 warmCore = vec3(1.0, 0.84, 0.62) * 0.14 * inner;
-      vec3 c = mix(base * 0.48, light * 0.92, smoothstep(0.28, 1.0, L) * 0.82) * (0.74 + 0.44*aRnd.y);
-      vec3 n = normalize(vec3(wp.x, 0.35, wp.z));
+      vec3 warmCore = vec3(1.0, 0.82, 0.56) * 0.22 * inner;
+      float branchLayer = mix(0.68, 1.12, smoothstep(0.24, 0.85, L));
+      vec3 c = mix(base * 0.44, light * 0.95, smoothstep(0.28, 1.0, L) * 0.84) * (0.74 + 0.44*aRnd.y) * branchLayer;
+      vec3 wpOff = vec3(wp.x, 0.35, wp.z);
+      float wpLen = length(wpOff);
+      vec3 n = wpLen > 1e-4 ? wpOff / wpLen : vec3(0.0, 1.0, 0.0);
       vec3 Ld = normalize(vec3(-0.45, 0.68, 0.75));
-      vec3 V = normalize(cameraPosition - wp.xyz);
-      float lam = 0.38 + 0.66*max(dot(n, Ld), 0.0);
-      float rim = pow(1.0 - max(dot(normalize(vec3(n.x, 0.0, n.z)), normalize(vec3(V.x, 0.0, V.z))), 0.0), 2.4);
+      vec3 camDelta = cameraPosition - wp.xyz;
+      float camLen = length(camDelta);
+      vec3 V = camLen > 1e-4 ? camDelta / camLen : vec3(0.0, 0.0, 1.0);
+      float lam = 0.34 + 0.70*clamp(dot(n, Ld), 0.0, 1.0);
+      vec2 nh = wp.xz; float nhL = length(nh);
+      vec2 n2 = nhL > 1e-4 ? nh / nhL : vec2(0.0, 1.0);
+      vec2 vh = V.xz; float vhL = length(vh);
+      vec2 v2 = vhL > 1e-4 ? vh / vhL : vec2(0.0, 1.0);
+      float rim = pow(clamp(1.0 - clamp(dot(n2, v2), 0.0, 1.0), 0.0, 1.0), 2.4);
       c *= lam * ao;
-      c += coreTint * inner * (0.40 + 0.24*L) + warmCore;
-      c += light * rim * (0.18 + 0.18*L) * radN;
-      // 克制精致的枝梢白霜（仅22%融合度，保持云杉层间深邃透气感）
+      c += coreTint * inner * (0.42 + 0.24*L) + warmCore;
+      c += light * rim * (0.20 + 0.18*L) * radN;
+      // 克制精致的枝梢白霜（22% 融合度，保留云杉层间立体透光与暖意）
       c = mix(c, mix(vec3(0.84,0.96,1.0), vec3(1.0,0.88,0.95), uRose)*(0.84 + 0.22*aRnd.x), snowy*0.22);
-      float wave = pow(.5+.5*sin(yn*14.0-ang*1.5-uTime*1.9), 6.0);
-      float sparkle = pow(.5+.5*sin(uTime*(1.4+aRnd.y*2.4)+aRnd.w*58.), 14.0);
+      float wave = pow(max(0.0, .5+.5*sin(yn*14.0-ang*1.5-uTime*1.9)), 6.0);
+      float sparkle = pow(max(0.0, .5+.5*sin(uTime*(1.4+aRnd.y*2.4)+aRnd.w*58.)), 14.0);
       float diamond = step(.905, aRnd.w) * (0.34 + 1.18*sparkle + 0.68*wave) * alive;
       c += mix(vec3(0.88, 0.98, 1.0), vec3(1.0, 0.88, 0.96), uRose) * diamond;
       c += light * 0.055 * wave * alive;
@@ -356,7 +376,7 @@
       float pre = smoothstep(-0.9, 0.0, uTime - birth);
       float formA = pre * (1.0 - smoothstep(0.35, 1.0, pr));
       float sheenA = smoothstep(0.60, 1.0, pr);
-      float tw = 0.55 + 0.45*pow(0.5 + 0.5*sin(uTime*(1.8+aRnd.y*2.0)+aRnd.w*47.0), 8.0);
+      float tw = 0.55 + 0.45*pow(max(0.0, 0.5 + 0.5*sin(uTime*(1.8+aRnd.y*2.0)+aRnd.w*47.0)), 8.0);
       vec3 mistCol = mix(mix(vec3(.55,.88,1.0), light, .55+.40*aRnd.y), mix(vec3(1.0,.68,.88), light, .65), uRose);
       vCol = mistCol * (formA*.018 + sheenA*mix(.062, .085, uRose)*tw);
       vA = max(formA, sheenA);
@@ -412,13 +432,19 @@
       r+=band*sin(uTime*1.4+aRnd.x*6.28);
       pos=vec3(cos(a)*r,y+(aRnd.y-.5)*.14,sin(a)*r);
       float gate=smoothstep(.0,.06,u)*(1.-smoothstep(.94,1.,u));
-      // 放缓加宽波峰，彻底消除断成几节白条的视觉缺陷
-      float crest=pow(.5+.5*sin(u*16.0-uTime*2.0+aRnd.z*2.0), 2.4);
+      // 放缓加宽波峰并按绕树前后法线压暗背面约45%，拉出立体包裹纵深
+      float crest=pow(max(0.0, .5+.5*sin(u*16.0-uTime*2.0+aRnd.z*2.0)), 2.4);
       float appear=smoothstep(.93,1.22,uHead);
-      vA=appear*gate*(.36+.56*crest);
+      vec3 wpCore=(modelMatrix*vec4(pos,1.0)).xyz;
+      vec3 rDirW=normalize(mat3(modelMatrix)*vec3(cos(a), 0.0, sin(a)));
+      vec3 vDelta=cameraPosition - wpCore;
+      float vLen=length(vDelta);
+      vec3 vW=vLen>1e-4 ? vDelta/vLen : vec3(0.0,0.0,1.0);
+      float wrapShade=mix(0.55, 1.08, smoothstep(-0.35, 0.45, dot(rDirW, vW)));
+      vA=appear*gate*(.36+.56*crest)*wrapShade;
       vec3 coreCol=mix(vec3(.78,.95,1.0), vec3(1.0,.86,.95), uRose);
-      vCol=mix(uColA, coreCol, .58 + .35*crest)*(0.88 + crest*0.62);
-      vec4 mv=modelViewMatrix*vec4(pos,1.);
+      vCol=mix(uColA, coreCol, .58 + .35*crest)*(0.88 + crest*0.62)*wrapShade;
+      vec4 mv=viewMatrix*vec4(wpCore,1.);
       gl_Position=projectionMatrix*mv;
       gl_PointSize=vA>.001?max(1.1,(.052+.042*aRnd.x+.035*crest)*uPx/(-mv.z)):0.;
       return;
@@ -432,37 +458,45 @@
     float lm = clamp(uMix*1.7 - yn*0.7, 0.0, 1.0);
     vec3 rc = mix(uColA, uColB, lm);
     float near = exp(-max(uHead-aU, 0.0)*32.0) * smoothstep(1.38, 1.0, uHead);
-    float glint = pow(0.5 + 0.5*sin(aU*15.0 - uTime*1.35), 2.8);
-    vec3 radDir = normalize(vec3(pos.x, 0.0, pos.z) + vec3(1e-4, 0.0, 0.0));
+    float glint = pow(max(0.0, 0.5 + 0.5*sin(aU*15.0 - uTime*1.35)), 2.8);
+    vec2 pXZ = pos.xz; float pLen = length(pXZ);
+    vec3 radDir = pLen > 1e-4 ? vec3(pXZ.x/pLen, 0.0, pXZ.y/pLen) : vec3(1.0, 0.0, 0.0);
     vec3 tanDir = vec3(-radDir.z, 0.0, radDir.x);
-    vec4 mv = modelViewMatrix*vec4(pos,1.0);
+    vec4 wpRib = modelMatrix*vec4(pos,1.0);
+    vec4 mv = viewMatrix*wpRib;
     float depthFade = mix(0.62, 1.15, smoothstep(-30.0, -14.0, mv.z));
+    vec3 wpDir = normalize(mat3(modelMatrix) * radDir);
+    vec3 vRib = cameraPosition - wpRib.xyz;
+    float vRibLen = length(vRib);
+    vec3 vRibDir = vRibLen > 1e-4 ? vRib / vRibLen : vec3(0.0, 0.0, 1.0);
+    float backWrap = mix(0.55, 1.05, smoothstep(-0.35, 0.45, dot(wpDir, vRibDir)));
     float a = vis;
     float sz;
     if(aKind < 0.5){
-      vec3 wpDir = normalize(mat3(modelMatrix) * radDir);
       float edgeBoost = 1.0 + pow(abs(wpDir.x), 3.0) * 0.42;
       vec3 silkGlow = mix(rc, mix(vec3(.90,.98,1.0), vec3(1.0,.88,.96), uRose), .18 + near*.42);
-      vCol = silkGlow * (mix(.12, .20, uRose) + glint*.22 + near*.45) * edgeBoost * depthFade;
+      vCol = silkGlow * (mix(.12, .20, uRose) + glint*.22 + near*.45) * edgeBoost * depthFade * backWrap;
       sz = mix(.034,.044,uRose) + .018*aRnd.x + near*.032 + glint*.010;
     } else if(aKind < 1.5){
       float ph = fract(uTime*(0.22 + 0.16*aRnd.w) + aRnd.y);
-      float burst = 0.12 + 0.56*pow(ph, 0.85)*(0.45 + 0.9*aRnd.z);
+      float burst = 0.12 + 0.56*pow(max(ph, 0.0), 0.85)*(0.45 + 0.9*aRnd.z);
       float driftY = (aRnd.x - 0.58)*0.55*ph - 0.22*ph*ph;
       float swirl = (aRnd.w - 0.5)*0.45*ph;
       pos += radDir * burst + tanDir * (swirl - 0.35*ph) + vec3(0.0, driftY, 0.0);
       mv = modelViewMatrix*vec4(pos,1.0);
-      float fade = smoothstep(0.0, 0.12, ph) * pow(1.0 - ph, 1.35);
-      a *= fade * (0.50 + 0.55*glint + 0.8*near);
+      float fade = smoothstep(0.0, 0.12, ph) * pow(clamp(1.0 - ph, 0.0, 1.0), 1.35);
+      a *= fade * (0.50 + 0.55*glint + 0.8*near) * backWrap;
       vCol = mix(rc, mix(vec3(0.85, 0.97, 1.0), vec3(1.0, 0.88, 0.95), uRose), 0.25 + 0.30*aRnd.x) * (0.34 + 0.38*aRnd.z);
       sz = (0.026 + 0.025*aRnd.x) * (1.0 - 0.38*ph);
     } else {
       float ph = fract(uTime*0.40 + aRnd.y);
-      vec3 dir = normalize(radDir*(0.5 + aRnd.z) + vec3(0.0, aRnd.x - 0.4, 0.0) + tanDir*(aRnd.w - 0.5));
+      vec3 dirRaw = radDir*(0.5 + aRnd.z) + vec3(0.0, aRnd.x - 0.4, 0.0) + tanDir*(aRnd.w - 0.5);
+      float dirLen = length(dirRaw);
+      vec3 dir = dirLen > 1e-4 ? dirRaw / dirLen : vec3(0.0, 1.0, 0.0);
       pos += dir * (0.08 + 0.42*ph*(0.5 + near));
       mv = modelViewMatrix*vec4(pos,1.0);
-      float fade = smoothstep(0.0, 0.08, ph) * pow(1.0 - ph, 1.5);
-      a *= fade * (0.24 + 0.95*near + 0.65*glint);
+      float fade = smoothstep(0.0, 0.08, ph) * pow(clamp(1.0 - ph, 0.0, 1.0), 1.5);
+      a *= fade * (0.24 + 0.95*near + 0.65*glint) * backWrap;
       vCol = mix(rc, vec3(1.0, 0.97, 0.92), 0.38) * 0.40;
       sz = 0.020 + 0.022*aRnd.w;
     }
@@ -503,7 +537,7 @@
       float side = aRnd.x > 0.5 ? 1.0 : -1.0;
       float s0 = aRnd.y;
       float flow = fract(s0 + uTime * (0.14 + 0.08*aRnd.z));
-      float r = mix(6.2, 0.35, pow(flow, 0.85)) * (0.82 + 0.35*aRnd.w);
+      float r = mix(6.2, 0.35, pow(clamp(flow, 0.0, 1.0), 0.85)) * (0.82 + 0.35*aRnd.w);
       float ang = side * (1.2 - flow * 3.8) + (aRnd.z - 0.5) * 0.35 + (side < 0.0 ? 3.14159 : 0.0);
       float ribbonY = -0.45 * cos(ang * 1.4) + (aRnd.w - 0.5) * (0.30 + 0.55*(1.0 - flow));
       pos = vec3(cos(ang)*r*1.38, ribbonY, sin(ang)*r*0.55);
@@ -521,8 +555,8 @@
         float spread=.035+.18*(1.-tail);
         pos=vec3(cx+(aRnd.x-.5)*spread,cy+(aRnd.z-.5)*spread,(aRnd.w-.5)*spread*1.4);
         float live=smoothstep(.0,.18,uTime)*(1.-smoothstep(2.05,3.45,uTime))*smoothstep(.0,.045,head-travel);
-        a=live*pow(tail,1.35)*(.45+.55*tw);
-        c=mix(vec3(1.,.35,.65),vec3(1.,.93,.97),pow(tail,2.))*mix(.48,1.45,tail);
+        a=live*pow(clamp(tail,0.0,1.0),1.35)*(.45+.55*tw);
+        c=mix(vec3(1.,.35,.65),vec3(1.,.93,.97),pow(clamp(tail,0.0,1.0),2.))*mix(.48,1.45,tail);
         sz=.018+.040*tail+.025*aRnd.z;
       }
     } else if(aEdge < -0.5){
@@ -537,7 +571,7 @@
     } else {
       float birth = uF0 + aRnd.x*(uF1-uF0-0.85)+uRose*.48;
       float p = clamp((uTime-birth)/0.85, 0.0, 1.0);
-      float e = 1.0 - pow(1.0-p, 3.0);
+      float e = 1.0 - pow(clamp(1.0-p, 0.0, 1.0), 3.0);
       float arm = floor(aRnd.y*2.0);
       float k = fract(aRnd.y*2.0);
       float sa = arm*3.14159 + k*5.2 + aRnd.z*0.35;
@@ -569,7 +603,7 @@
     float r = aPolar.x;
     float birth = uR0 + (r/14.5)*(uR1-uR0-1.0) + aRnd.x*0.45;
     float p = clamp((uTime-birth)/1.3, 0.0, 1.0);
-    float e = 1.0 - pow(1.0-p, 3.0);
+    float e = 1.0 - pow(clamp(1.0-p, 0.0, 1.0), 3.0);
     float th = aPolar.y + uTime*aPolar.z - (1.0-e)*1.6;
     float rd = mix(r*0.25, r, e);
     float rippleY = 0.02 + 0.035*sin(rd*0.75 + th*2.0) + aPolar.w;
@@ -641,17 +675,18 @@
     } else if(lt >= 0.0 && dt > 0.0 && dt < life){
       vec3 v; float g = 0.38; float k = 3.0;
       if(type < 0.5){
-        v = aDir*(0.55 + 0.45*sqrt(aRnd.x));
+        v = aDir*(0.18 + 0.82*pow(clamp(aRnd.x, 0.0, 1.0), 0.58));
       } else if(type < 1.5){
-        vec2 cdir = normalize(aDir.xy + 1e-4);
-        v = vec3(cdir, 0.0);
+        vec2 xy = aDir.xy; float xyL = length(xy);
+        vec2 cdir = xyL > 1e-4 ? xy/xyL : vec2(1.0, 0.0);
+        v = vec3(cdir * (0.28 + 0.72*pow(clamp(aRnd.x, 0.0, 1.0), 0.65)), 0.0);
         float ct = cos(tilt), st = sin(tilt);
         v = vec3(v.x, v.y*ct, v.y*st);
-        if(aRnd.y < 0.12){ v = aDir*0.12*aRnd.x; g = 1.2; }
+        if(aRnd.y < 0.14){ v = aDir*0.22*aRnd.x; g = 1.1; }
       } else if(type < 2.5){
         float arm = floor(aRnd.y*6.0);
         float an = arm*1.0472 + tilt;
-        float along = 0.15 + 0.85*aRnd.x;
+        float along = 0.12 + 0.88*pow(clamp(aRnd.x, 0.0, 1.0), 0.72);
         vec2 dir2 = vec2(cos(an), sin(an));
         if(aRnd.z < 0.4){
           float side = aRnd.z < 0.2 ? 1.0 : -1.0;
@@ -661,18 +696,20 @@
           v = vec3(dir2*b0 + bd*bl, 0.0);
         } else v = vec3(dir2*along, 0.0);
         v.z = (aDir.z)*0.05;
-        g = 0.18;
+        g = 0.22;
       } else {
-        v = aDir*(0.45 + 0.55*aRnd.x)*0.88; g = 1.38; k = 2.2;
+        v = aDir*(0.22 + 0.78*pow(clamp(aRnd.x, 0.0, 1.0), 0.62))*0.92; g = 1.25; k = 2.2;
       }
       float R = (type > 2.5 ? 2.40 : 2.15)*size;
       pos = uCenter[s] + v*R*(1.0-exp(-k*dt)) + vec3(0.0, -0.5*g*dt*dt, 0.0);
-      float fade = 1.0 - dt/life;
+      float fade = clamp(1.0 - dt/life, 0.0, 1.0);
       a = smoothstep(0.0, 0.035, dt) * pow(fade, 1.32) * exp(-tr*.26);
       float tw=0.72+0.28*sin(uTime*8.0+aRnd.w*53.0);
       a *= mix(1.,tw,smoothstep(.35,1.5,dt));
       col = mix(uC1[s], uC2[s], step(0.65, aRnd.z));
-      col = mix(vec3(1.0), col, smoothstep(0.0, 0.34, dt));
+      col = mix(vec3(1.0, 0.92, 0.76), col, smoothstep(0.0, 0.36, dt));
+      float coreFill = exp(-length(v)*2.6) * exp(-dt*1.6);
+      col += vec3(1.0, 0.88, 0.65) * coreFill * 0.45;
       col *= 1.18+0.55*exp(-dt*7.);
       sz = (0.070 + 0.042*aRnd.w)*exp(-tr*.12)*(1.-.28*clamp(dt/life,0.,1.));
     }
@@ -753,18 +790,19 @@
   vec3 rotY(vec3 v, float a){ float c=cos(a), s=sin(a); return vec3(c*v.x + s*v.z, v.y, -s*v.x + c*v.z); }
   void main(){
     float p = clamp((uTime - aBall.z)/1.35, 0.0, 1.0);
-    float e = 1.0 - pow(1.0-p, 3.0);
+    float e = 1.0 - pow(clamp(1.0-p, 0.0, 1.0), 3.0);
     vec3 off = rotY(aOff, (1.0-e)*(aBall.y-0.5)*16.0);
     vec3 ctr = mix(position + aFrom, position, e);
     ctr.y -= sin(uTime*1.2 + aBall.y*6.28)*0.015*e;
     vec4 wp = modelMatrix*vec4(ctr + off*aBall.x, 1.0);
     vec3 nW = normalize(mat3(modelMatrix)*off);
-    vec3 V = normalize(cameraPosition - wp.xyz);
-    float facing = max(dot(nW, V), 0.0);
+    vec3 camD = cameraPosition - wp.xyz; float camL = length(camD);
+    vec3 V = camL > 1e-4 ? camD / camL : vec3(0.0, 0.0, 1.0);
+    float facing = clamp(dot(nW, V), 0.0, 1.0);
     vec3 Ld = normalize(vec3(-0.45, 0.72, 0.58));
     float lam = max(dot(nW, Ld), 0.0);
-    float spec = pow(max(dot(nW, normalize(Ld + V)), 0.0), 42.0);
-    float fresnel = pow(1.0 - facing, 2.6) * 0.55;
+    float spec = pow(clamp(dot(nW, normalize(Ld + V)), 0.0, 1.0), 42.0);
+    float fresnel = pow(clamp(1.0 - facing, 0.0, 1.0), 2.6) * 0.55;
     float glit = step(0.90, aRnd.x) * (0.65 + 0.35*sin(uTime*1.1 + aRnd.y*30.0));
     vec3 c = aCol*(0.24 + 0.85*lam) + vec3(1.0,0.97,0.92)*spec*1.45 + mix(aCol, vec3(.85,.95,1.0), 0.5)*fresnel + aCol*glit*0.65;
     c *= 0.78 + 0.22*facing;
@@ -868,7 +906,13 @@
   // ---------------- V21 泛光与保色 ACES Filmic 色调映射后期 ----------------
   S.prefilterFrag = `
   varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uThresh;
-  vec3 tap(vec2 o){ return texture2D(tSrc, vUv + o*uTexel).rgb; }
+  vec3 safeCol(vec3 v){
+    if(!(v.r >= 0.0 && v.r < 60000.0)) v.r = 0.0;
+    if(!(v.g >= 0.0 && v.g < 60000.0)) v.g = 0.0;
+    if(!(v.b >= 0.0 && v.b < 60000.0)) v.b = 0.0;
+    return min(v, vec3(20.0));
+  }
+  vec3 tap(vec2 o){ return safeCol(texture2D(tSrc, vUv + o*uTexel).rgb); }
   void main(){
     vec3 c = tap(vec2(-1,-1))*0.25 + tap(vec2(1,-1))*0.25 + tap(vec2(-1,1))*0.25 + tap(vec2(1,1))*0.25;
     float br = max(max(c.r, c.g), c.b);
@@ -896,11 +940,19 @@
   S.compositeFrag = `
   varying vec2 vUv; uniform sampler2D tScene; uniform sampler2D tBloom; uniform float uBloom; uniform float uTime; uniform vec2 uRes;
   float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+  vec3 safeFin(vec3 v){
+    if(!(v.r >= 0.0 && v.r < 60000.0)) v.r = 0.0;
+    if(!(v.g >= 0.0 && v.g < 60000.0)) v.g = 0.0;
+    if(!(v.b >= 0.0 && v.b < 60000.0)) v.b = 0.0;
+    return min(v, vec3(32.0));
+  }
   vec3 acesFilm(vec3 x){
     return clamp((x*(2.51*x + 0.03))/(x*(2.43*x + 0.59) + 0.14), 0.0, 1.0);
   }
   void main(){
-    vec3 raw = texture2D(tScene, vUv).rgb + texture2D(tBloom, vUv).rgb * uBloom;
+    vec3 sCol = safeFin(texture2D(tScene, vUv).rgb);
+    vec3 bCol = safeFin(texture2D(tBloom, vUv).rgb);
+    vec3 raw = sCol + bCol * uBloom;
     vec3 c = acesFilm(raw * 1.08);
     vec2 vc = vUv - 0.5;
     c *= 1.0 - dot(vc, vc) * 0.18;

@@ -456,6 +456,7 @@
       r.autoClear = false;
       r.setPixelRatio(1);
       this.isGL2 = r.capabilities.isWebGL2;
+      this._suspended = false;
       this.fov = 38;
       this.camera = new THREE.PerspectiveCamera(this.fov, 16 / 9, 0.1, 400);
       this.scene = new THREE.Scene();
@@ -616,11 +617,15 @@
 
     _buildPost() {
       const gl2 = this.isGL2;
-      this.mk = (w, h, samples, depth) => {
-        const rt = new THREE.WebGLRenderTarget(w, h, { type: (gl2 && this.renderer.extensions.has('EXT_color_buffer_float') || !gl2 && this.renderer.extensions.has('EXT_color_buffer_half_float') && this.renderer.extensions.has('OES_texture_half_float_linear')) ? THREE.HalfFloatType : THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: !!depth, stencilBuffer: false });
-        if (samples && gl2) rt.samples = samples;
-        return rt;
-      };
+      const ext = this.renderer.extensions;
+      const canHalfFloat = gl2
+        ? (ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float'))
+        : (ext.has('EXT_color_buffer_half_float') && ext.has('OES_texture_half_float_linear'));
+      this.mk = (w, h, _samples, depth) => new THREE.WebGLRenderTarget(w, h, {
+        type: canHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
+        minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+        depthBuffer: !!depth, stencilBuffer: false,
+      });
       this.rtScene = null; this.mips = []; this.ups = [];
       this.postScene = new THREE.Scene();
       this.postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -634,9 +639,27 @@
       this.matComp = m(S.compositeFrag, { tScene: { value: null }, tBloom: { value: null }, uBloom: { value: 0.54 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2() } });
     }
 
+    suspend() {
+      if (this._suspended) return;
+      this._suspended = true;
+      if (this.rtScene) {
+        this.rtScene.dispose();
+        this.mips.forEach(r => r.dispose());
+        this.ups.forEach(r => r.dispose());
+        this.rtScene = null; this.mips = []; this.ups = [];
+      }
+      this.w = 0; this.h = 0;
+    }
+
+    resume(w, h) {
+      this._suspended = false;
+      this.setSize(w, h);
+    }
+
     setSize(w, h) {
+      this._suspended = false;
       w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h));
-      if (this.w === w && this.h === h) return;
+      if (this.w === w && this.h === h && this.rtScene) return;
       this.w = w; this.h = h;
       this.renderer.setSize(w, h, false);
       this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
@@ -645,7 +668,7 @@
       this.matComp.uniforms.uRes.value.set(w, h);
       this.metU.uAsp.value = w / h; this.metU.uScale.value = h / 1080;
       if (this.rtScene) { this.rtScene.dispose(); this.mips.forEach(r => r.dispose()); this.ups.forEach(r => r.dispose()); }
-      this.rtScene = this.mk(w, h, w < 1000 ? 0 : 2, true);
+      this.rtScene = this.mk(w, h, 0, true);
       this.mips = []; this.ups = [];
       let mw = w, mh = h;
       for (let i = 0; i < 6; i++) {
@@ -662,6 +685,7 @@
     }
 
     render(t, cfg) {
+      if (this._suspended || !this.rtScene) return;
       const cam = this.camera;
       this.uTime.value = t;
       const rose = cfg.color === 'rose';
@@ -674,8 +698,8 @@
       this.ornBalls.visible = this.ornFlakes.visible = this.giftParticles.visible = this.bulbParticles.visible = true;
       this.matComp.uniforms.uBloom.value = rose ? .60 : .54;
 
-      // V21 镜头取景优化：略微推远并调整仰俯中心，使树冠顶端与 18 个礼盒在桌/手两端均留足边距与底部祝福区
-      const intro = U.easeInOutSine(U.clamp(t / 8, 0, 1));
+      // V21/V22 镜头取景优化：匹配紧凑开场时间轴，首帧即呈现深邃星河夜空消除黑屏间隙
+      const intro = U.easeInOutSine(U.clamp(t / 5.6, 0, 1));
       const dist = (28.4 - 3.0 * intro) * Math.max(1, 0.79 / cam.aspect) / (cfg.zoom || 1);
       const orbit = cfg.orbit || 0, elev = cfg.elevation || 0, px = cfg.panX || 0, py = cfg.panY || 0;
       const targetY = (cam.aspect < 1 ? 4.45 : 4.85) - py;
@@ -686,7 +710,7 @@
       this.tmpV.set(cam.position.x, cam.position.y, cam.position.z - 3000).project(cam);
       this.bgMat.uniforms.uHorizon.value = U.clamp(this.tmpV.y * 0.5 + 0.5, 0.2, 0.8);
       this.bgMat.uniforms.uMode.value = cfg.bg | 0;
-      this.bgMat.uniforms.uFade.value = U.smooth(0.0, 2.4, t);
+      this.bgMat.uniforms.uFade.value = 0.45 + 0.55 * U.smooth(0.0, 1.4, t);
 
       this.treeGroup.rotation.y = cfg.angle == null ? t * 0.16 : cfg.angle;
       this.treeGroup.updateMatrixWorld();
