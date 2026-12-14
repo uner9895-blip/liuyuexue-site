@@ -39,7 +39,7 @@ function loadSleigh(){
     if(bg){bg.uSleigh.value=sleighTex;bg.uSleighReady.value=reduce?0:1;}
   };
   im.onerror=()=>{sleighReady=false;if(bg)bg.uSleighReady.value=0;};
-  im.src='assets/sleigh-v13.svg?v=23';
+  im.src='assets/sleigh-v13.svg?v=24';
 }
 let fawnCtrl=null;
 try{engine=new Engine(canvas);bindUniforms();loadSleigh();if(window.CrystalFawn)fawnCtrl=window.CrystalFawn.attachToEngine(engine,canvas);}catch(e){fail(e);return}
@@ -128,7 +128,7 @@ function openMemory(){
   memoryOpen=true;portalShowing=false;setPortalBusy(true);sky.pause();
   clearTimeout(suspendTimer);clearTimeout(portalFallbackTimer);
   memoryFrame.classList.remove('show');memoryFrame.hidden=false;
-  memoryFrame.src='gallery.html?v=23'+location.hash;
+  memoryFrame.src='gallery.html?v=24'+location.hash;
   portalFallbackTimer=setTimeout(revealMemory,1800);
 }
 function closeMemory(){

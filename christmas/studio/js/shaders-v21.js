@@ -341,13 +341,13 @@
     float crownWave = exp(-pow((yn - crownPos) / 0.11, 2.0)) * smoothstep(3.95, 4.15, uTime) * (1.0 - smoothstep(5.4, 5.8, uTime));
 
     if(uMode < 0.5){
-      // 枝层上表晶亮/下腹丝绒深影对比 + 树芯香槟暖烛漫射 + 零向量安全边缘轮廓光
-      float ao = mix(0.28, 1.0, smoothstep(0.12, 0.86, radN));
-      float inner = pow(clamp(1.0 - radN, 0.0, 1.0), 1.65) * (1.0 - yn * 0.30);
-      vec3 coreTint = mix(mix(light, vec3(0.42, 0.90, 1.0), 0.38), mix(light, vec3(1.0, 0.70, 0.88), 0.38), uRose);
-      vec3 warmCore = vec3(1.0, 0.84, 0.56) * 0.28 * inner;
-      float branchLayer = mix(0.56, 1.24, smoothstep(0.22, 0.88, L));
-      vec3 c = mix(base * 0.38, light * 1.02, smoothstep(0.26, 1.0, L) * 0.88) * (0.72 + 0.46*aRnd.y) * branchLayer;
+      // V24 枝层明暗雕刻（拉大深宝蓝/深玫紫层底暗影与外梢晶亮反差，消灭灰白泛雾感）
+      float ao = mix(0.24, 1.0, smoothstep(0.14, 0.88, radN));
+      float inner = pow(clamp(1.0 - radN, 0.0, 1.0), 1.65) * (1.0 - yn * 0.28);
+      vec3 coreTint = mix(mix(light, vec3(0.35, 0.85, 1.0), 0.42), mix(light, vec3(1.0, 0.65, 0.86), 0.42), uRose);
+      vec3 warmCore = vec3(1.0, 0.82, 0.50) * 0.34 * inner;
+      float branchLayer = mix(0.42, 1.32, smoothstep(0.20, 0.88, L));
+      vec3 c = mix(base * 0.42, light * 0.96, smoothstep(0.30, 1.0, L) * 0.82) * (0.72 + 0.44*aRnd.y) * branchLayer;
       vec3 wpOff = vec3(wp.x, 0.35, wp.z);
       float wpLen = length(wpOff);
       vec3 n = wpLen > 1e-4 ? wpOff / wpLen : vec3(0.0, 1.0, 0.0);
@@ -355,41 +355,41 @@
       vec3 camDelta = cameraPosition - wp.xyz;
       float camLen = length(camDelta);
       vec3 V = camLen > 1e-4 ? camDelta / camLen : vec3(0.0, 0.0, 1.0);
-      float lam = 0.32 + 0.72*clamp(dot(n, Ld), 0.0, 1.0);
+      float lam = 0.28 + 0.76*clamp(dot(n, Ld), 0.0, 1.0);
       vec2 nh = wp.xz; float nhL = length(nh);
       vec2 n2 = nhL > 1e-4 ? nh / nhL : vec2(0.0, 1.0);
       vec2 vh = V.xz; float vhL = length(vh);
       vec2 v2 = vhL > 1e-4 ? vh / vhL : vec2(0.0, 1.0);
       float rim = pow(clamp(1.0 - clamp(dot(n2, v2), 0.0, 1.0), 0.0, 1.0), 2.3);
       c *= lam * ao;
-      c += coreTint * inner * (0.44 + 0.24*L) + warmCore;
-      c += light * rim * (0.24 + 0.20*L) * radN;
-      // 精致枝梢冰霜高光（克制 16% 融合度，保留宝石蓝/玫红高饱和体积质感）
-      c = mix(c, mix(vec3(0.86,0.97,1.0), vec3(1.0,0.88,0.95), uRose)*(0.86 + 0.24*aRnd.x), snowy*0.16);
+      c += coreTint * inner * (0.48 + 0.22*L) + warmCore;
+      c += light * rim * (0.26 + 0.22*L) * radN;
+      // 极克制枝梢冰霜点睛（11% 融合度，保留宝石深邃饱满质感）
+      c = mix(c, mix(vec3(0.86,0.97,1.0), vec3(1.0,0.88,0.95), uRose)*(0.84 + 0.22*aRnd.x), snowy*0.11);
       float wave = pow(max(0.0, .5+.5*sin(yn*14.0-ang*1.5-uTime*1.9)), 6.0);
       float sparkle = pow(max(0.0, .5+.5*sin(uTime*(1.4+aRnd.y*2.4)+aRnd.w*58.)), 14.0);
-      float diamond = step(.885, aRnd.w) * (0.38 + 1.25*sparkle + 0.72*wave) * alive;
+      float diamond = step(.885, aRnd.w) * (0.42 + 1.32*sparkle + 0.75*wave) * alive;
       c += mix(vec3(0.90, 0.98, 1.0), vec3(1.0, 0.88, 0.96), uRose) * diamond;
-      c += vec3(1.0, 0.90, 0.68) * (flyGlow * 0.65 + crownWave * 0.88);
+      c += vec3(1.0, 0.90, 0.68) * (flyGlow * 0.68 + crownWave * 0.92);
       c += light * 0.06 * wave * alive;
       float vis = smoothstep(0.18, 0.88, pr);
-      vA = vis * mix(0.62, 0.97, smoothstep(0.32, 1.0, L));
+      vA = vis * mix(0.66, 0.98, smoothstep(0.32, 1.0, L));
       vCol = c;
       float sz = mix(.017+.013*aRnd.z, .016+.015*aRnd.z, uRose) + step(.945, aRnd.w)*.017 + flyGlow*.014 + crownWave*.010;
-      sz *= (1.0 + snowy*0.18);
+      sz *= (1.0 + snowy*0.14);
       gl_PointSize = vis > 0.001 ? max(sz*uPx/(-mv.z)*vis, 1.15) : 0.0;
       if(vis <= 0.001) gl_Position = vec4(2.0,2.0,2.0,1.0);
     } else if(uMode < 1.5){
-      // 表层微晶星尘绒光：强化星火聚树与尖端闪烁星芒感
+      // 柔绒宝石星雾外衬：蓬松丝绒辉光托住树冠层次
       float pre = smoothstep(-0.7, 0.0, uTime - birth);
       float formA = pre * (1.0 - smoothstep(0.45, 1.0, pr));
       float sheenA = smoothstep(0.55, 1.0, pr);
       float tw = 0.55 + 0.45*pow(max(0.0, 0.5 + 0.5*sin(uTime*(1.8+aRnd.y*2.0)+aRnd.w*47.0)), 8.0);
-      vec3 mistCol = mix(mix(vec3(.55,.88,1.0), light, .55+.40*aRnd.y), mix(vec3(1.0,.68,.88), light, .65), uRose);
+      vec3 mistCol = mix(mix(vec3(.38,.78,1.0), light, .52+.40*aRnd.y), mix(vec3(1.0,.56,.82), light, .58), uRose);
       mistCol = mix(mistCol, vec3(1.0, 0.89, 0.65), flyGlow*0.55 + crownWave*0.5);
-      vCol = mistCol * (formA*.045 + sheenA*mix(.068, .092, uRose)*tw + crownWave*.055);
+      vCol = mistCol * (formA*.048 + sheenA*mix(.078, .102, uRose)*tw + crownWave*.055);
       vA = max(formA, sheenA);
-      float sz = mix(0.24 + 0.18*aRnd.z, 0.052 + 0.048*aRnd.z + step(.91,aRnd.w)*.058*tw, sheenA);
+      float sz = mix(0.24 + 0.18*aRnd.z, 0.058 + 0.054*aRnd.z + step(.91,aRnd.w)*.058*tw, sheenA);
       gl_PointSize = vA > 0.001 ? sz*uPx/(-mv.z) : 0.0;
       if(vA <= 0.001) gl_Position = vec4(2.0,2.0,2.0,1.0);
     } else {
@@ -503,10 +503,11 @@
     float a = vis;
     float sz;
     if(aKind < 0.5){
+      // 复合三层银河缎带第 1 层：柔雾薄纱渐变宽带
       float edgeBoost = 1.0 + pow(abs(wpDir.x), 3.0) * 0.42;
-      vec3 silkGlow = mix(rc, mix(vec3(.90,.98,1.0), vec3(1.0,.88,.96), uRose), .18 + near*.42);
-      vCol = silkGlow * (mix(.12, .20, uRose) + glint*.22 + near*.45) * edgeBoost * depthFade * backWrap;
-      sz = mix(.034,.044,uRose) + .018*aRnd.x + near*.032 + glint*.010;
+      vec3 silkGlow = mix(rc, mix(vec3(.88,.97,1.0), vec3(1.0,.86,.95), uRose), .22 + near*.45);
+      vCol = silkGlow * (mix(.14, .22, uRose) + glint*.20 + near*.42) * edgeBoost * depthFade * backWrap;
+      sz = mix(.046,.058,uRose) + .022*aRnd.x + near*.034 + glint*.010;
     } else if(aKind < 1.5){
       float ph = fract(uTime*(0.22 + 0.16*aRnd.w) + aRnd.y);
       float burst = 0.12 + 0.56*pow(max(ph, 0.0), 0.85)*(0.45 + 0.9*aRnd.z);
@@ -595,6 +596,18 @@
     float diag = (exp(-abs(p.x-p.y)*22.0 - abs(p.x+p.y)*5.0) + exp(-abs(p.x+p.y)*22.0 - abs(p.x-p.y)*5.0))*0.28;
     float lum = (core*1.1 + crossRay*0.75 + diag) * (1.0 - smoothstep(0.7, 1.0, r));
     gl_FragColor = vec4(vCol * lum * vA, 1.0);
+  }`;
+
+  // 开场三维领航彗星瀑布尾迹（140 颗实时追踪降落星/螺旋彗星头的金色粒子流）
+  S.cometTailVert = `
+  attribute float aSize; attribute vec3 aCol; attribute float aAlpha;
+  uniform float uPx;
+  varying vec3 vCol; varying float vA;
+  void main(){
+    vCol = aCol; vA = aAlpha;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = aAlpha > 0.005 ? clamp(aSize * uPx / max(0.3, -mv.z), 1.5, 42.0) : 0.0;
   }`;
 
   // 灯串（暖色常亮，微呼吸）

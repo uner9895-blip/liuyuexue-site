@@ -104,7 +104,8 @@
           fan(st[0], st[1], st[2], ex, ey, ez, 0.26 + 0.08 * rng(), true);
         }
       }
-      if (isMajor && l >= 2 && l <= 18) {
+      // 珍珠星光链仅优雅垂挂在中上部清晰 6 层大裙摆（l=4,6,8,10,12,14），远离底部礼盒区
+      if (isMajor && l >= 4 && l <= 14) {
         tips.sort((p, q) => p[0] - q[0]);
         tierAnchors.push({ y0, R, tips });
       }
@@ -703,13 +704,28 @@
       this.bgMat.uniforms.uMetB = this.metU.uMetB;
       this.bgMat.uniforms.uMetOn = this.metU.uOn;
 
-      // 电影级星心与领航彗星耀斑（4 个耀斑点：0=顶饰柔光, 1=主领航彗星头, 2=副金丝彗星头, 3=降落冲击瞬闪）
+      // 电影级星心、领航彗星耀斑与三维金色星火尾迹
       this.flareGeo = geo({ position: [new Float32Array(12), 3], aCol: [new Float32Array(12), 3], aSize: [new Float32Array(4), 1] });
       const flares = new THREE.Points(this.flareGeo, pointsMat(S.flareVert, S.flareFrag, { uPx }, { depthTest: false }));
       flares.renderOrder = 20; flares.frustumCulled = false;
       sc.add(flares);
       this._ribPos = [0, 0, 0];
       this._ribPos2 = [0, 0, 0];
+
+      const COMET_N = 140;
+      const ctSeed = new Float32Array(COMET_N * 4);
+      const rngC = U.mulberry32(2026);
+      for (let i = 0; i < COMET_N * 4; i++) ctSeed[i] = rngC();
+      this._ctSeed = ctSeed;
+      this.cometGeo = geo({
+        position: [new Float32Array(COMET_N * 3), 3],
+        aSize: [new Float32Array(COMET_N), 1],
+        aCol: [new Float32Array(COMET_N * 3), 3],
+        aAlpha: [new Float32Array(COMET_N), 1],
+      });
+      const cometPts = new THREE.Points(this.cometGeo, pointsMat(S.cometTailVert, S.glowFrag, { uPx }, { depthTest: false }));
+      cometPts.renderOrder = 19; cometPts.frustumCulled = false;
+      sc.add(cometPts); this.cometPts = cometPts;
     }
 
     _buildPost() {
@@ -797,13 +813,13 @@
       this.ornBalls.visible = this.ornFlakes.visible = this.giftParticles.visible = this.bulbParticles.visible = true;
       this.matComp.uniforms.uBloom.value = rose ? .60 : .54;
 
-      // V21/V22 镜头取景优化：匹配紧凑开场时间轴，首帧即呈现深邃星河夜空消除黑屏间隙
+      // V24 构图略向前景 3D 神鹿延展，确保竖屏/横屏下树冠、礼盒与 r=7.45 前景神鹿均疏朗饱满
       const intro = U.easeInOutSine(U.clamp(t / 5.6, 0, 1));
-      const dist = (28.4 - 3.0 * intro) * Math.max(1, 0.79 / cam.aspect) / (cfg.zoom || 1);
+      const dist = (29.2 - 2.9 * intro) * Math.max(1, 0.79 / cam.aspect) / (cfg.zoom || 1);
       const orbit = cfg.orbit || 0, elev = cfg.elevation || 0, px = cfg.panX || 0, py = cfg.panY || 0;
-      const targetY = (cam.aspect < 1 ? 4.45 : 4.85) - py;
+      const targetY = (cam.aspect < 1 ? 4.35 : 4.72) - py;
       const rightX = Math.cos(orbit) * px, rightZ = -Math.sin(orbit) * px;
-      cam.position.set(Math.sin(orbit) * dist * Math.cos(elev) - rightX, 4.15 + dist * Math.sin(elev) - py, Math.cos(orbit) * dist * Math.cos(elev) - rightZ);
+      cam.position.set(Math.sin(orbit) * dist * Math.cos(elev) - rightX, 4.25 + dist * Math.sin(elev) - py, Math.cos(orbit) * dist * Math.cos(elev) - rightZ);
       cam.lookAt(-rightX, targetY, -rightZ);
       cam.updateMatrixWorld();
       this.tmpV.set(cam.position.x, cam.position.y, cam.position.z - 3000).project(cam);
@@ -894,6 +910,45 @@
         fp.aSize.setX(3, 0);
       }
       fp.position.needsUpdate = fp.aSize.needsUpdate = fp.aCol.needsUpdate = true;
+
+      // V24 三维金色+冰晶领航彗星瀑布尾迹
+      const ctA = this.cometGeo.attributes;
+      if (t >= T.wish0 && t < T.ribbon1 + 0.9) {
+        this.cometPts.visible = true;
+        const seeds = this._ctSeed;
+        const tmpC = [0, 0, 0];
+        for (let i = 0; i < 140; i++) {
+          const frac = i / 139;
+          const tEval = t - frac * 0.44;
+          let cx = 0, cy = 0, cz = 0, alpha = 0;
+          if (tEval >= T.wish0 && tEval < T.wish1) {
+            const w = U.easeInOutCubic((tEval - T.wish0) / (T.wish1 - T.wish0));
+            cx = U.lerp(-5.2, 0.0, w);
+            cy = U.lerp(13.5, 0.45, w * w) + Math.sin(w * Math.PI) * 1.4;
+            cz = U.lerp(-2.5, 0.0, w);
+            alpha = Math.pow(1 - frac, 1.35) * 0.95;
+          } else if (tEval >= T.ribbon0 && tEval < T.ribbon1 + 0.35) {
+            const rrx = (tEval - T.ribbon0) / rdur;
+            const hu = U.clamp(rrx <= 0 ? 0 : (rrx < RA ? rrx * rrx / (2 * RA) : rrx - RA / 2), 0, 1);
+            ribbonPos(hu, tmpC, 0);
+            const ry = cfg.angle == null ? tEval * 0.16 : cfg.angle;
+            const cR = Math.cos(ry), sR = Math.sin(ry);
+            cx = tmpC[0] * cR + tmpC[2] * sR;
+            cy = tmpC[1] + LIFT;
+            cz = -tmpC[0] * sR + tmpC[2] * cR;
+            alpha = Math.pow(1 - frac, 1.4) * (1 - U.smooth(T.ribbon1, T.ribbon1 + 0.35, tEval));
+          }
+          const spread = (0.04 + frac * 0.24);
+          ctA.position.setXYZ(i, cx + (seeds[i * 4] - 0.5) * spread, cy + (seeds[i * 4 + 1] - 0.5) * spread - frac * 0.14, cz + (seeds[i * 4 + 2] - 0.5) * spread);
+          ctA.aSize.setX(i, (1 - frac * 0.65) * (0.09 + 0.08 * seeds[i * 4 + 3]));
+          ctA.aAlpha.setX(i, alpha);
+          const warm = 1 - frac * 0.65;
+          ctA.aCol.setXYZ(i, 1.0, 0.88 + 0.08 * warm, 0.55 + 0.40 * (1 - warm));
+        }
+        ctA.position.needsUpdate = ctA.aSize.needsUpdate = ctA.aAlpha.needsUpdate = ctA.aCol.needsUpdate = true;
+      } else {
+        this.cometPts.visible = false;
+      }
 
       this.snowU.uOn.value = cfg.snow ? 1 : 0;
 
