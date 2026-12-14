@@ -335,10 +335,11 @@
     float rMax = 4.55 * pow(max(1.0 - yn, 0.0), 0.82) + 0.12;
     float radN = clamp(rr / rMax, 0.0, 1.0);
 
-    // 飞行凝聚期耀眼星火 + 4.0~5.6s 自顶向下流金加冕波
+    // 飞行凝聚期耀眼星火 + 逐层引燃火冠前沿 + 4.5~6.0s 自顶向下流金加冕波
     float flyGlow = sin(clamp(pr, 0.0, 1.0) * 3.141592) * (1.0 - smoothstep(0.68, 1.0, pr));
-    float crownPos = 1.18 - clamp((uTime - 4.0) / 1.55, 0.0, 1.42);
-    float crownWave = exp(-pow((yn - crownPos) / 0.11, 2.0)) * smoothstep(3.95, 4.15, uTime) * (1.0 - smoothstep(5.4, 5.8, uTime));
+    float igniteEdge = exp(-pow((pr - 0.50) / 0.20, 2.0)) * (0.55 + 0.45 * radN);
+    float crownPos = 1.18 - clamp((uTime - 4.50) / 1.55, 0.0, 1.42);
+    float crownWave = exp(-pow((yn - crownPos) / 0.12, 2.0)) * smoothstep(4.44, 4.62, uTime) * (1.0 - smoothstep(5.85, 6.25, uTime));
 
     if(uMode < 0.5){
       // V24 枝层明暗雕刻（拉大深宝蓝/深玫紫层底暗影与外梢晶亮反差，消灭灰白泛雾感）
@@ -370,12 +371,12 @@
       float sparkle = pow(max(0.0, .5+.5*sin(uTime*(1.4+aRnd.y*2.4)+aRnd.w*58.)), 14.0);
       float diamond = step(.885, aRnd.w) * (0.42 + 1.32*sparkle + 0.75*wave) * alive;
       c += mix(vec3(0.90, 0.98, 1.0), vec3(1.0, 0.88, 0.96), uRose) * diamond;
-      c += vec3(1.0, 0.90, 0.68) * (flyGlow * 0.68 + crownWave * 0.92);
-      c += light * 0.06 * wave * alive;
+      c += vec3(1.0, 0.90, 0.68) * (flyGlow * 0.72 + igniteEdge * 0.52 + crownWave * 0.96);
+      c += light * (0.06 * wave * alive + igniteEdge * 0.36);
       float vis = smoothstep(0.18, 0.88, pr);
       vA = vis * mix(0.66, 0.98, smoothstep(0.32, 1.0, L));
       vCol = c;
-      float sz = mix(.017+.013*aRnd.z, .016+.015*aRnd.z, uRose) + step(.945, aRnd.w)*.017 + flyGlow*.014 + crownWave*.010;
+      float sz = mix(.017+.013*aRnd.z, .016+.015*aRnd.z, uRose) + step(.945, aRnd.w)*.017 + flyGlow*.014 + igniteEdge*.010 + crownWave*.011;
       sz *= (1.0 + snowy*0.14);
       gl_PointSize = vis > 0.001 ? max(sz*uPx/(-mv.z)*vis, 1.15) : 0.0;
       if(vis <= 0.001) gl_Position = vec4(2.0,2.0,2.0,1.0);
@@ -986,12 +987,12 @@
     gl_FragColor = vec4(0.004, 0.007, 0.018, alpha);
   }`;
 
-  // 地面发光池 + 礼盒周围漫反射微光 + 开场光环
+  // 地面发光池 + 礼盒周围漫反射微光 + 皇家金色天体星盘魔法阵与开场冲击波
   S.poolVert = `
   varying vec2 vP;
   void main(){ vP = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
   S.poolFrag = `
-  varying vec2 vP; uniform vec3 uCol; uniform float uA; uniform float uTime; uniform float uPortalR; uniform float uPortalA;
+  varying vec2 vP; uniform vec3 uCol; uniform float uA; uniform float uTime; uniform float uPortalR; uniform float uPortalA; uniform float uAstrolabeA;
   uniform vec4 uBoxes[18]; uniform vec3 uBoxCols[18]; uniform float uGiftT0;
   void main(){
     float d = length(vP);
@@ -1007,9 +1008,24 @@
     }
     float portalRing1 = exp(-pow((d-uPortalR)/0.075, 2.0)) * uPortalA;
     float portalRing2 = exp(-pow((d-uPortalR*0.64)/0.055, 2.0)) * uPortalA * 0.72;
-    float impactFlash = exp(-d*d*0.55) * uPortalA * 0.32;
+    float impactFlash = exp(-d*d*0.55) * uPortalA * 0.35;
     c += mix(vec3(0.65,0.88,1.0), uCol*2.1 + vec3(0.42), 0.45) * portalRing1 * 0.65;
     c += vec3(1.0, 0.88, 0.58) * (portalRing2 * 0.62 + impactFlash);
+    if(uAstrolabeA > 0.005){
+      float reveal = smoothstep(d - 0.35, d + 0.45, max(0.8, uPortalR * 0.92)) * smoothstep(0.15, 0.45, d);
+      float ang1 = (d > 0.01 ? atan(vP.y, vP.x) : 0.0) + uTime * 0.28;
+      float ang2 = (d > 0.01 ? atan(vP.y, vP.x) : 0.0) - uTime * 0.42;
+      float outerTrack = exp(-pow((d - 4.55) / 0.058, 2.0)) + exp(-pow((d - 4.15) / 0.044, 2.0)) * 0.88;
+      float ticks24 = pow(max(0.0, cos(ang1 * 12.0)), 18.0) * smoothstep(4.00, 4.16, d) * smoothstep(4.70, 4.52, d);
+      float starR = 2.85 + 0.36 * cos(ang2 * 6.0);
+      float hexStar = exp(-pow((d - starR) / 0.056, 2.0)) * 0.98 + exp(-pow((d - 2.85) / 0.038, 2.0)) * 0.68;
+      float innerCompass = exp(-pow((d - 1.55) / 0.046, 2.0)) * 0.86;
+      float spokes8 = pow(max(0.0, cos(ang1 * 4.0)), 32.0) * smoothstep(1.35, 1.58, d) * smoothstep(4.25, 3.85, d) * 0.64;
+      float astroLum = (outerTrack * 0.78 + ticks24 * 0.90 + hexStar * 0.74 + innerCompass + spokes8) * uAstrolabeA * reveal;
+      vec3 goldCol = vec3(1.0, 0.86, 0.54);
+      vec3 starCol = mix(vec3(0.68, 0.90, 1.0), uCol * 2.2 + vec3(0.32), 0.45);
+      c += mix(goldCol, starCol, 0.24 + 0.22 * sin(ang1 * 2.0)) * astroLum * 1.25;
+    }
     gl_FragColor = vec4(c, 1.0);
   }`;
 

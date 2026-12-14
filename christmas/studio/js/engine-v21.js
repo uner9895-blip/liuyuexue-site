@@ -649,9 +649,9 @@
       bulbs.renderOrder = 12; bulbs.frustumCulled = false;
       this.treeGroup.add(bulbs); this.bulbParticles = bulbs;
 
-      // 地面光池 + 礼盒地面微光 + 开场光环
+      // 地面光池 + 礼盒地面微光 + 天体星盘魔法阵与开场光环
       this.poolU = {
-        uCol: colU(), uA: { value: 0 }, uTime, uPortalR: { value: 0 }, uPortalA: { value: 0 },
+        uCol: colU(), uA: { value: 0 }, uTime, uPortalR: { value: 0 }, uPortalA: { value: 0 }, uAstrolabeA: { value: 0 },
         uBoxes: { value: giftData.shadowVectors },
         uBoxCols: { value: giftData.shadowColors },
         uGiftT0: { value: T.orn1 + 0.1 },
@@ -712,7 +712,7 @@
       this._ribPos = [0, 0, 0];
       this._ribPos2 = [0, 0, 0];
 
-      const COMET_N = 140;
+      const COMET_N = 240;
       const ctSeed = new Float32Array(COMET_N * 4);
       const rngC = U.mulberry32(2026);
       for (let i = 0; i < COMET_N * 4; i++) ctSeed[i] = rngC();
@@ -813,11 +813,19 @@
       this.ornBalls.visible = this.ornFlakes.visible = this.giftParticles.visible = this.bulbParticles.visible = true;
       this.matComp.uniforms.uBloom.value = rose ? .60 : .54;
 
-      // V24 构图略向前景 3D 神鹿延展，确保竖屏/横屏下树冠、礼盒与 r=7.45 前景神鹿均疏朗饱满
-      const intro = U.easeInOutSine(U.clamp(t / 5.6, 0, 1));
-      const dist = (29.2 - 2.9 * intro) * Math.max(1, 0.79 / cam.aspect) / (cfg.zoom || 1);
-      const orbit = cfg.orbit || 0, elev = cfg.elevation || 0, px = cfg.panX || 0, py = cfg.panY || 0;
-      const targetY = (cam.aspect < 1 ? 4.35 : 4.72) - py;
+      // V25 三段式一镜到底电影开场运镜（t >= 6.6 后完全平滑回归 V24 稳态全景机位） + 时空之门推进缩放
+      const warpZoom = cfg.warpZoom || 0;
+      const wDrop = 1 - U.smooth(0.95, 1.85, t);
+      const wClimb = U.smooth(1.15, 1.95, t) * (1 - U.smooth(4.45, 6.35, t));
+      const climbProg = U.clamp((t - T.ribbon0) / (T.ribbon1 - T.ribbon0), 0, 1);
+      const cineOrbit = -0.48 * (1 - U.easeInOutSine(U.clamp((t - 1.15) / 4.9, 0, 1))) * U.smooth(0.2, 1.2, t) * (1 - U.smooth(5.2, 6.5, t));
+      const cineElev = 0.13 * wDrop - 0.095 * wClimb;
+      const cineDist = 2.6 * (1 - U.easeInOutSine(U.clamp(t / 5.8, 0, 1))) - 2.35 * wClimb;
+      const cineTargetY = -1.65 * wDrop + U.lerp(-1.2, 1.15, climbProg) * wClimb;
+      const orbit = (cfg.orbit || 0) + cineOrbit, elev = (cfg.elevation || 0) + cineElev, px = cfg.panX || 0, py = cfg.panY || 0;
+      const dist = (26.3 + cineDist) * Math.max(1, 0.79 / cam.aspect) / ((cfg.zoom || 1) * (1 + warpZoom));
+      const baseTargetY = cam.aspect < 1 ? 4.35 : 4.72;
+      const targetY = baseTargetY + cineTargetY - py;
       const rightX = Math.cos(orbit) * px, rightZ = -Math.sin(orbit) * px;
       cam.position.set(Math.sin(orbit) * dist * Math.cos(elev) - rightX, 4.25 + dist * Math.sin(elev) - py, Math.cos(orbit) * dist * Math.cos(elev) - rightZ);
       cam.lookAt(-rightX, targetY, -rightZ);
@@ -847,8 +855,10 @@
       this.poolU.uA.value = treeAppear;
       this.shadowU.uTreeA.value = treeAppear;
       const pp = U.clamp((t - T.portal0) / (T.portal1 - T.portal0), 0, 1);
-      this.poolU.uPortalR.value = 1.5 + U.easeOutCubic(pp) * 8.5;
-      this.poolU.uPortalA.value = Math.sin(Math.PI * pp) * 0.85;
+      this.poolU.uPortalR.value = 0.6 + U.easeOutCubic(pp) * 9.6;
+      const ringBurst = Math.sin(Math.PI * U.clamp((t - T.portal0) / 1.9, 0, 1));
+      this.poolU.uPortalA.value = ringBurst * 0.90;
+      this.poolU.uAstrolabeA.value = U.smooth(T.portal0, T.portal0 + 0.32, t) * (1 - U.smooth(T.portal1 - 1.1, T.portal1, t)) * 0.92;
 
       // 彩带头部
       const RA = 0.25, rdur = (T.ribbon1 - T.ribbon0) / (1 + RA / 2);
@@ -911,39 +921,84 @@
       }
       fp.position.needsUpdate = fp.aSize.needsUpdate = fp.aCol.needsUpdate = true;
 
-      // V24 三维金色+冰晶领航彗星瀑布尾迹
+      // V25 三维双螺旋彗星瀑布尾迹（0..109 主彗星，110..179 副真金彗星）+ 树顶 3D 加冕星环冲击波（180..239）
       const ctA = this.cometGeo.attributes;
-      if (t >= T.wish0 && t < T.ribbon1 + 0.9) {
+      if (t >= T.wish0 && t < T.starForm0 + 1.75) {
         this.cometPts.visible = true;
         const seeds = this._ctSeed;
         const tmpC = [0, 0, 0];
-        for (let i = 0; i < 140; i++) {
-          const frac = i / 139;
-          const tEval = t - frac * 0.44;
-          let cx = 0, cy = 0, cz = 0, alpha = 0;
-          if (tEval >= T.wish0 && tEval < T.wish1) {
-            const w = U.easeInOutCubic((tEval - T.wish0) / (T.wish1 - T.wish0));
-            cx = U.lerp(-5.2, 0.0, w);
-            cy = U.lerp(13.5, 0.45, w * w) + Math.sin(w * Math.PI) * 1.4;
-            cz = U.lerp(-2.5, 0.0, w);
-            alpha = Math.pow(1 - frac, 1.35) * 0.95;
-          } else if (tEval >= T.ribbon0 && tEval < T.ribbon1 + 0.35) {
-            const rrx = (tEval - T.ribbon0) / rdur;
-            const hu = U.clamp(rrx <= 0 ? 0 : (rrx < RA ? rrx * rrx / (2 * RA) : rrx - RA / 2), 0, 1);
-            ribbonPos(hu, tmpC, 0);
-            const ry = cfg.angle == null ? tEval * 0.16 : cfg.angle;
-            const cR = Math.cos(ry), sR = Math.sin(ry);
-            cx = tmpC[0] * cR + tmpC[2] * sR;
-            cy = tmpC[1] + LIFT;
-            cz = -tmpC[0] * sR + tmpC[2] * cR;
-            alpha = Math.pow(1 - frac, 1.4) * (1 - U.smooth(T.ribbon1, T.ribbon1 + 0.35, tEval));
+        for (let i = 0; i < 240; i++) {
+          let cx = 0, cy = 0, cz = 0, alpha = 0, sz = 0.08;
+          let rC = 1.0, gC = 0.92, bC = 0.72;
+          if (i < 110) {
+            const frac = i / 109;
+            const tEval = t - frac * 0.46;
+            if (tEval >= T.wish0 && tEval < T.wish1) {
+              const w = U.easeInOutCubic((tEval - T.wish0) / (T.wish1 - T.wish0));
+              cx = U.lerp(-5.2, 0.0, w);
+              cy = U.lerp(13.5, 0.45, w * w) + Math.sin(w * Math.PI) * 1.4;
+              cz = U.lerp(-2.5, 0.0, w);
+              alpha = Math.pow(1 - frac, 1.32) * 0.96;
+            } else if (tEval >= T.ribbon0 && tEval < T.ribbon1 + 0.38) {
+              const rrx = (tEval - T.ribbon0) / rdur;
+              const hu = U.clamp(rrx <= 0 ? 0 : (rrx < RA ? rrx * rrx / (2 * RA) : rrx - RA / 2), 0, 1);
+              ribbonPos(hu, tmpC, 0);
+              const ry = cfg.angle == null ? tEval * 0.16 : cfg.angle;
+              const cR = Math.cos(ry), sR = Math.sin(ry);
+              cx = tmpC[0] * cR + tmpC[2] * sR;
+              cy = tmpC[1] + LIFT;
+              cz = -tmpC[0] * sR + tmpC[2] * cR;
+              alpha = Math.pow(1 - frac, 1.38) * (1 - U.smooth(T.ribbon1, T.ribbon1 + 0.38, tEval));
+            }
+            const spread = 0.04 + frac * 0.25;
+            cx += (seeds[i * 4] - 0.5) * spread;
+            cy += (seeds[i * 4 + 1] - 0.5) * spread - frac * 0.14;
+            cz += (seeds[i * 4 + 2] - 0.5) * spread;
+            sz = (1 - frac * 0.65) * (0.092 + 0.082 * seeds[i * 4 + 3]);
+            const warm = 1 - frac * 0.65;
+            rC = 1.0; gC = 0.88 + 0.08 * warm; bC = 0.55 + 0.40 * (1 - warm);
+          } else if (i < 180) {
+            const frac = (i - 110) / 69;
+            const tEval = t - frac * 0.42;
+            if (tEval >= T.ribbon0 && tEval < T.ribbon1 + 0.38) {
+              const rrx = (tEval - T.ribbon0) / rdur;
+              const hu = U.clamp(rrx <= 0 ? 0 : (rrx < RA ? rrx * rrx / (2 * RA) : rrx - RA / 2), 0, 1);
+              ribbonPos(hu, tmpC, Math.PI);
+              const ry = cfg.angle == null ? tEval * 0.16 : cfg.angle;
+              const cR = Math.cos(ry), sR = Math.sin(ry);
+              cx = tmpC[0] * cR + tmpC[2] * sR;
+              cy = tmpC[1] + LIFT;
+              cz = -tmpC[0] * sR + tmpC[2] * cR;
+              alpha = Math.pow(1 - frac, 1.42) * 0.90 * (1 - U.smooth(T.ribbon1, T.ribbon1 + 0.38, tEval));
+            }
+            const spread = 0.03 + frac * 0.20;
+            cx += (seeds[i * 4] - 0.5) * spread;
+            cy += (seeds[i * 4 + 1] - 0.5) * spread - frac * 0.12;
+            cz += (seeds[i * 4 + 2] - 0.5) * spread;
+            sz = (1 - frac * 0.60) * (0.080 + 0.075 * seeds[i * 4 + 3]);
+            rC = 1.0; gC = 0.86; bC = 0.46 + 0.32 * (1 - frac);
+          } else {
+            const bi = i - 180;
+            const bp = U.clamp((t - T.starForm0) / 1.60, 0, 1);
+            if (bp > 0 && bp < 1) {
+              const rad = 0.15 + U.easeOutCubic(bp) * (5.2 + seeds[i * 4] * 1.4);
+              const ang = (bi / 60) * Math.PI * 2 + seeds[i * 4 + 1] * 0.25 + bp * 0.7;
+              const tilt = (bi % 2 === 0 ? 0.24 : -0.24) * Math.sin(ang);
+              cx = Math.cos(ang) * rad;
+              cz = Math.sin(ang) * rad;
+              cy = H + 0.52 + LIFT + tilt * rad * 0.36 - bp * bp * 0.85 + (seeds[i * 4 + 2] - 0.5) * 0.28;
+              alpha = U.smooth(0, 0.10, bp) * (1 - U.smooth(0.32, 1.0, bp)) * 0.96;
+              sz = (0.095 + 0.09 * seeds[i * 4 + 3]) * (1 - 0.35 * bp);
+              const isWarm = bi % 3 !== 0;
+              rC = isWarm ? 1.0 : (rose ? 1.0 : 0.72);
+              gC = isWarm ? 0.89 : (rose ? 0.72 : 0.94);
+              bC = isWarm ? 0.56 : 1.0;
+            }
           }
-          const spread = (0.04 + frac * 0.24);
-          ctA.position.setXYZ(i, cx + (seeds[i * 4] - 0.5) * spread, cy + (seeds[i * 4 + 1] - 0.5) * spread - frac * 0.14, cz + (seeds[i * 4 + 2] - 0.5) * spread);
-          ctA.aSize.setX(i, (1 - frac * 0.65) * (0.09 + 0.08 * seeds[i * 4 + 3]));
+          ctA.position.setXYZ(i, cx, cy, cz);
+          ctA.aSize.setX(i, sz);
           ctA.aAlpha.setX(i, alpha);
-          const warm = 1 - frac * 0.65;
-          ctA.aCol.setXYZ(i, 1.0, 0.88 + 0.08 * warm, 0.55 + 0.40 * (1 - warm));
+          ctA.aCol.setXYZ(i, rC, gC, bC);
         }
         ctA.position.needsUpdate = ctA.aSize.needsUpdate = ctA.aAlpha.needsUpdate = ctA.aCol.needsUpdate = true;
       } else {

@@ -53,21 +53,21 @@
     return { a: U.CYCLE[i % U.CYCLE.length], b: U.CYCLE[(i + 1) % U.CYCLE.length], mix: U.smooth(U.CYCLE_HOLD, per, f), idx: i };
   };
 
-  // V23 四幕式电影级星愿彗星开场时间轴（秒）
+  // V25 电影级一镜到底开场时间轴（秒）：消除拆信遮挡，对齐星盘唤醒、双螺旋冲顶与加冕爆发
   U.T = {
-    wish0: 0.05, wish1: 0.90,
-    portal0: 0.82, portal1: 2.85,
-    ring0: 0.85, ring1: 2.95,
-    ribbon0: 0.90, ribbon1: 4.35,
-    tree0: 1.10, tree1: 4.55,
-    starForm0: 3.55, starForm1: 4.65,
-    garland0: 4.10, garland1: 5.55,
-    orn0: 4.55, orn1: 6.35,
-    bulbs0: 4.85, bulbs1: 6.25,
-    text0: 5.8,
-    fw0: 5.05,
-    meteor0: 1.6,
-    pan0: 4.0, pan1: 9.0,
+    wish0: 0.34, wish1: 1.26,
+    portal0: 1.18, portal1: 4.90,
+    ring0: 1.22, ring1: 3.35,
+    ribbon0: 1.26, ribbon1: 4.72,
+    tree0: 1.42, tree1: 4.88,
+    starForm0: 4.48, starForm1: 5.45,
+    garland0: 4.68, garland1: 5.95,
+    orn0: 4.92, orn1: 6.55,
+    bulbs0: 5.12, bulbs1: 6.45,
+    text0: 6.0,
+    fw0: 5.28,
+    meteor0: 1.8,
+    pan0: 4.2, pan1: 9.0,
   };
 
   // 烟花

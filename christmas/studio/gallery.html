@@ -9,8 +9,8 @@ const $=x=>document.getElementById(x),canvas=$('world'),reduced=matchMedia('(pre
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a));return t*t*(3-2*t)},easeOut=x=>1-Math.pow(1-clamp(x),3),easeInOut=x=>-(Math.cos(Math.PI*clamp(x))-1)/2;
 const params=new URLSearchParams(location.hash.slice(1));$('recipient').textContent=params.get('to')||'毕瑞女士';const standalone=window.parent===window;
 let W=innerWidth,H=innerHeight,D=1,images=[],cards=[],regions=[],mode='load',phase=0,age=0,paused=false,selected=0,focus=0,last=0,manual=null,showing=false,token=0,urls=[],entered=false,preview=false;
-let dollyZ=0,camX=0,lookX=0,camY=1.92;
-const STEP_Z=3.8, RISE_INTERVAL=1.85;
+let dollyZ=0,camX=0,lookX=0,camY=1.92,camLookY=1.55,camLookZ=-11.0;
+const STEP_Z=3.8, RISE_INTERVAL=1.85, PORTAL_DUR=3.4;
 
 // 初始化 Three.js WebGL 真实三维水景与水上画廊引擎
 let renderer,scene,camera,reflCam,reflRT,skyDome,waterMesh,waterMat,archGroup,portalGroup,endingHeart,ambientDust;
@@ -234,14 +234,16 @@ function initWebGL(){
   if(portalGroup)portalGroup.visible=false;
 }
 
+function mulberry32(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 function buildAmbientDust(){
+  const rng=mulberry32(20261224);
   const N=320,pos=[],col=[],rnd=[];
   for(let i=0;i<N;i++){
-    const hx=((i*97)%1000)/1000, hy=((i*53)%1000)/1000, hz=((i*131)%1000)/1000;
+    const hx=rng(),hy=rng(),hz=rng();
     pos.push((hx-0.5)*11.0, 0.18+hy*4.1, -2.5-hz*44.0);
     const warm=(i%3===0);
     col.push(warm?1.0:0.65, warm?0.86:0.86, warm?0.58:1.0);
-    rnd.push(((i*19)%100)/100, ((i*73)%100)/100, 0.5+((i*41)%100)/100);
+    rnd.push(rng(), rng(), 0.5+rng()*0.9);
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
@@ -277,13 +279,136 @@ function buildAmbientDust(){
 
 function buildPortalGroup(){
   portalGroup=new THREE.Group();
+  const rng=mulberry32(20261225);
+  const gauss=()=>{let u=0;while(u===0)u=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185*rng());};
+  const glowTex=makeGlowTex();
+
+  // 一、矗立于镜面黑海之上的 3D 皇家天体星门圣殿 (z = 2.2, y = 2.08) —— 实时映入海面构成完整上下对称星门
+  const gateAssembly=new THREE.Group();
+  gateAssembly.position.set(0,2.08,2.2);
+
+  const gateGoldMat=new THREE.MeshStandardMaterial({
+    color:0xf0cf88,emissive:0x78561e,emissiveIntensity:0.58,metalness:0.86,roughness:0.24,transparent:true,opacity:1
+  });
+  const gateHaloMat=new THREE.MeshBasicMaterial({
+    color:0xffdca0,transparent:true,opacity:0.26,blending:THREE.AdditiveBlending,depthWrite:false
+  });
+  const gateIceMat=new THREE.MeshBasicMaterial({
+    color:0x9bd6ff,transparent:true,opacity:0.78,blending:THREE.AdditiveBlending,depthWrite:false
+  });
+
+  // 1. 拉丝香槟金巨型主门环 + 柔光辉晕环
+  const mainRing=new THREE.Mesh(new THREE.TorusGeometry(2.95,0.062,16,128),gateGoldMat);
+  const haloRing=new THREE.Mesh(new THREE.TorusGeometry(2.95,0.16,12,96),gateHaloMat);
+  gateAssembly.add(mainRing,haloRing);
+
+  // 门心深邃双色虫洞柔雾光核（增添空间神秘深度）
+  const coreBlueMat=new THREE.SpriteMaterial({map:glowTex,color:0x5da8ff,transparent:true,opacity:0.20,blending:THREE.AdditiveBlending,depthWrite:false});
+  const coreBlue=new THREE.Sprite(coreBlueMat);coreBlue.position.set(0,0,-0.15);coreBlue.scale.set(5.6,5.6,1);
+  const coreGoldMat=new THREE.SpriteMaterial({map:glowTex,color:0xffdf9a,transparent:true,opacity:0.15,blending:THREE.AdditiveBlending,depthWrite:false});
+  const coreGold=new THREE.Sprite(coreGoldMat);coreGold.position.set(0,0,-0.10);coreGold.scale.set(3.2,3.2,1);
+  gateAssembly.add(coreBlue,coreGold);
+
+  // 2. 外层星象冕环 + 12 颗发光八面体星钻锚点
+  const astroOuter=new THREE.Group();
+  astroOuter.add(new THREE.Mesh(new THREE.TorusGeometry(3.38,0.022,10,120),gateGoldMat));
+  const gemGeo=new THREE.OctahedronGeometry(0.11,0);
+  const gemMat=new THREE.MeshBasicMaterial({color:0xfff3d4,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending,depthWrite:false});
+  const gemSpriteMat=new THREE.SpriteMaterial({map:glowTex,color:0xffe4ad,transparent:true,opacity:0.65,blending:THREE.AdditiveBlending,depthWrite:false});
+  for(let k=0;k<12;k++){
+    const a=k/12*Math.PI*2;
+    const gx=Math.cos(a)*3.38,gy=Math.sin(a)*3.38;
+    const gem=new THREE.Mesh(gemGeo,gemMat);
+    gem.position.set(gx,gy,0);gem.rotation.z=a;
+    gem.scale.setScalar(k%3===0?1.35:0.82);
+    astroOuter.add(gem);
+    if(k%3===0){
+      const sp=new THREE.Sprite(gemSpriteMat);
+      sp.position.set(gx,gy,0);sp.scale.set(0.95,0.95,1);
+      astroOuter.add(sp);
+    }
+  }
+  gateAssembly.add(astroOuter);
+
+  // 3. 内层逆向冰晶星轨副环 + 四方位罗盘金针
+  const astroInner=new THREE.Group();
+  astroInner.add(new THREE.Mesh(new THREE.TorusGeometry(2.50,0.028,12,112),gateIceMat));
+  for(let k=0;k<4;k++){
+    const a=k*Math.PI*0.5;
+    const ptr=new THREE.Mesh(new THREE.OctahedronGeometry(0.085,0),gemMat);
+    ptr.scale.set(0.55,1.8,0.55);
+    ptr.position.set(Math.cos(a)*2.50,Math.sin(a)*2.50,0);
+    ptr.rotation.z=a+Math.PI*0.5;
+    astroInner.add(ptr);
+  }
+  gateAssembly.add(astroInner);
+
+  // 4. 门心向心三旋臂银河星涡 (1800 颗独立分布粒子，无晶格排线)
+  const VN=1800,vPos=[],vCol=[],vRnd=[];
+  for(let i=0;i<VN;i++){
+    const arm=i%3,u=Math.pow(rng(),0.72);
+    const r=Math.max(0.08, 0.14+u*2.32+gauss()*0.10);
+    const ang=arm*(Math.PI*2/3)+Math.log(1+u*3.2)*2.6+gauss()*0.44;
+    vPos.push(Math.cos(ang)*r,Math.sin(ang)*r,(rng()-0.5)*0.65);
+    const warm=(rng()<0.28);
+    vCol.push(warm?1.0:0.68, warm?0.89:0.88, warm?0.58:1.0);
+    vRnd.push(rng(), rng(), 0.45+rng()*0.95);
+  }
+  const vGeo=new THREE.BufferGeometry();
+  vGeo.setAttribute('position',new THREE.Float32BufferAttribute(vPos,3));
+  vGeo.setAttribute('aCol',new THREE.Float32BufferAttribute(vCol,3));
+  vGeo.setAttribute('aRnd',new THREE.Float32BufferAttribute(vRnd,3));
+  const vortexMat=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    uniforms:{uTime:{value:0},uProg:{value:0},uAlpha:{value:1}},
+    vertexShader:`
+      attribute vec3 aCol,aRnd;
+      uniform float uTime,uProg,uAlpha;
+      varying vec3 vCol;varying float vA;
+      void main(){
+        vec3 p=position;
+        float r=length(p.xy);
+        float spin=uTime*(0.72+(1.0-clamp(r/2.5,0.0,1.0))*0.95)+uProg*3.2;
+        float cs=cos(spin),sn=sin(spin);
+        p.xy=vec2(p.x*cs-p.y*sn, p.x*sn+p.y*cs);
+        float partOpen=smoothstep(0.56,0.92,uProg);
+        float radDirLen=length(p.xy);
+        vec2 radDir=radDirLen>1e-4?p.xy/radDirLen:vec2(1.0,0.0);
+        p.xy+=radDir*partOpen*(0.85+1.1*(1.0-clamp(r/2.5,0.0,1.0)));
+        p.z+=partOpen*(aRnd.x-0.5)*1.4;
+        vec4 mv=modelViewMatrix*vec4(p,1.0);
+        gl_Position=projectionMatrix*mv;
+        vCol=aCol*(0.85+0.45*sin(uTime*1.8+aRnd.y*30.0));
+        vA=uAlpha*(0.42+0.58*aRnd.z)*(1.0-smoothstep(2.2,2.55,r)*0.65);
+        gl_PointSize=vA>0.002?max(1.4,(34.0*aRnd.z)/max(0.8,-mv.z)):0.0;
+      }
+    `,
+    fragmentShader:`varying vec3 vCol;varying float vA;void main(){vec2 c=gl_PointCoord*2.-1.;float d=dot(c,c);if(d>1.)discard;gl_FragColor=vec4(vCol*(exp(-d*5.2)+exp(-d*18.0)*0.45)*vA,1.);}`
+  });
+  gateAssembly.add(new THREE.Points(vGeo,vortexMat));
+  portalGroup.add(gateAssembly);
+
+  // 二、8 重纵深引航星拱（从 z = +10.2 至 z = -6.8，构建星门水天隧道）
+  const rings=[];
+  const ringZList=[10.2, 8.0, 5.8, 3.9, 0.4, -2.0, -4.4, -6.8];
+  for(let i=0;i<ringZList.length;i++){
+    const r=3.15+Math.abs(ringZList[i]-2.2)*0.12;
+    const rg=new THREE.TorusGeometry(r, i%2===0?0.020:0.014, 8, 96);
+    const rm=new THREE.MeshBasicMaterial({color:i%2===0?0xe8cc90:0x88bfff,transparent:true,opacity:0.28,blending:THREE.AdditiveBlending,depthWrite:false});
+    const m=new THREE.Mesh(rg,rm);
+    m.position.set(0,2.08,ringZList[i]);
+    portalGroup.add(m);
+    rings.push(m);
+  }
+
+  // 三、隧道外围流动星尘长河（2200 颗独立随机数粒子围绕门廊向前涌动）
   const N=2200,pos=[],col=[],rnd=[];
   for(let i=0;i<N;i++){
-    const u=i/N,ang=i*2.39996,r=1.6+((i*73)%100)/100*4.6,z=-4.0-u*26.0;
-    pos.push(Math.cos(ang)*r, 1.9+Math.sin(ang)*r*0.85, z);
-    const tint=(i%5===0)?[0.98,0.88,0.68]:[0.65,0.84,1.0];
+    const u=rng(),ang=rng()*6.283185,r=2.3+rng()*4.5,z=14.0-u*24.0;
+    pos.push(Math.cos(ang)*r, 2.08+Math.sin(ang)*r*0.86, z);
+    const tint=(rng()<0.28)?[1.0,0.88,0.62]:[0.66,0.86,1.0];
     col.push(...tint);
-    rnd.push((i*37%100)/100,(i*91%100)/100,0.5+((i*13%100)/100));
+    rnd.push(rng(), rng(), 0.45+rng()*0.95);
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
@@ -298,16 +423,16 @@ function buildPortalGroup(){
       varying vec3 vCol;varying float vA;
       void main(){
         vec3 p=position;
-        float spin=uTime*(0.35+aRnd.x*0.35)+uProg*2.5;
+        float spin=uTime*(0.28+aRnd.x*0.30)+uProg*2.0;
         float cs=cos(spin),sn=sin(spin);
-        vec2 xy=p.xy-vec2(0.0,1.9);
-        p.xy=vec2(xy.x*cs-xy.y*sn,xy.x*sn+xy.y*cs)+vec2(0.0,1.9);
-        p.z=mod(p.z+uProg*22.0,26.0)-28.0;
+        vec2 xy=p.xy-vec2(0.0,2.08);
+        p.xy=vec2(xy.x*cs-xy.y*sn,xy.x*sn+xy.y*cs)+vec2(0.0,2.08);
+        p.z=mod(p.z+10.0+uProg*16.0,24.0)-10.0;
         vec4 mv=modelViewMatrix*vec4(p,1.0);
         gl_Position=projectionMatrix*mv;
         vCol=aCol;
-        vA=uAlpha*smoothstep(-28.0,-20.0,p.z)*smoothstep(-1.2,-4.0,p.z)*(0.45+0.55*aRnd.z);
-        gl_PointSize=max(1.5,(42.0*aRnd.z)/max(1.0,-mv.z));
+        vA=uAlpha*smoothstep(-10.0,-3.0,p.z)*smoothstep(-0.6,-3.2,mv.z)*(0.42+0.58*aRnd.z);
+        gl_PointSize=vA>0.002?max(1.4,(38.0*aRnd.z)/max(1.0,-mv.z)):0.0;
       }
     `,
     fragmentShader:`
@@ -315,21 +440,9 @@ function buildPortalGroup(){
       void main(){vec2 c=gl_PointCoord*2.-1.;float d=dot(c,c);if(d>1.)discard;gl_FragColor=vec4(vCol*exp(-d*4.5)*vA,1.);}
     `
   });
-  portalGroup.userData.pMat=pMat;
   portalGroup.add(new THREE.Points(geo,pMat));
 
-  // 旋转流光星轨环
-  const rings=[];
-  for(let i=0;i<7;i++){
-    const r=1.9+i*0.58;
-    const rg=new THREE.TorusGeometry(r, 0.018+(i%2)*0.01, 8, 96);
-    const rm=new THREE.MeshBasicMaterial({color:i%3===0?0xe6cf98:0x8dbdff,transparent:true,opacity:0.26,blending:THREE.AdditiveBlending,depthWrite:false});
-    const m=new THREE.Mesh(rg,rm);
-    m.position.set(0,1.9,-6.5-i*2.8);
-    portalGroup.add(m);
-    rings.push(m);
-  }
-  portalGroup.userData.rings=rings;
+  portalGroup.userData={pMat,vortexMat,rings,gateAssembly,astroOuter,astroInner,gateGoldMat,gateHaloMat,gateIceMat,gemMat,gemSpriteMat,coreBlueMat,coreGoldMat};
   scene.add(portalGroup);
 }
 
@@ -442,13 +555,28 @@ function buildEndingHeart(){
 }
 
 function createMipTexture(img){
-  // 移动端使用 512x512（显存直降 75% 防爆卡顿），桌面使用 1024x1024，均开启 Mipmap 与各向异性过滤
+  // V25 原比例超清纹理采样：彻底告别强压正方形导致人像变糊，WebGL2 用真实比例，WebGL1 用非对称 2 次幂
   const isSmall=innerWidth<768||matchMedia('(pointer:coarse)').matches;
-  const sz=isSmall?512:1024;
+  const nw=img.naturalWidth||img.width||1024, nh=img.naturalHeight||img.height||1024;
+  const maxLong=isSmall?1024:1536;
+  const gl2=renderer&&renderer.capabilities&&renderer.capabilities.isWebGL2;
+  let tw,th;
+  if(gl2){
+    const sc=Math.min(1,maxLong/Math.max(nw,nh));
+    tw=Math.max(2,Math.round(nw*sc));
+    th=Math.max(2,Math.round(nh*sc));
+  }else{
+    const base=isSmall?1024:2048;
+    if(nw>nh*1.15){tw=base;th=base>>1;}
+    else if(nh>nw*1.15){tw=base>>1;th=base;}
+    else{tw=base>>1;th=base>>1;}
+  }
   const cv=document.createElement('canvas');
-  cv.width=sz;cv.height=sz;
+  cv.width=tw;cv.height=th;
   const ctx=cv.getContext('2d');
-  ctx.drawImage(img,0,0,sz,sz);
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(img,0,0,tw,th);
   const tex=new THREE.CanvasTexture(cv);
   tex.minFilter=THREE.LinearMipmapLinearFilter;
   tex.magFilter=THREE.LinearFilter;
@@ -555,18 +683,19 @@ function setMode(m){
     if(archGroup)archGroup.visible=false;
     if(waterMat)for(let k=0;k<6;k++)waterMat.uniforms.uWakes.value[k].set(0,0,-10,0);
     cardGroups.forEach(g=>{g.visible=false;g.userData.born=false;g.userData.settled=false;});
-    galleryFade=0;dollyZ=0;camX=0;lookX=0;
+    galleryFade=0;dollyZ=-14.5;camX=0;lookX=0;camLookY=2.08;camLookZ=2.2;
     ch.textContent='CHAPTER III · THE STARGATE';title.textContent='穿过星河';
     sub.textContent='有些瞬间，值得被永远珍藏。';hint.textContent='星光正为你打开时光的入口';
     $('index').textContent='WINTER · 2026';$('bar').style.width='0%';
   }else if(m==='rise'){
     if(archGroup)archGroup.visible=false;
-    galleryFade=0;dollyZ=0;camX=0;lookX=0;
+    galleryFade=0;dollyZ=0;camX=0;lookX=0;camLookY=1.55;camLookZ=-11.0;
     ch.textContent='CHAPTER IV · MEMORIES AWAKEN';title.textContent='记忆浮现';
     sub.textContent='那些温柔的瞬间，正在慢慢浮现。';hint.textContent='照片从黑暗星海水中逐张浮现';
   }else if(m==='gallery'){
     // 一镜到底无缝化生：不重置已浮现照片的位置，保留它们在画廊中的连贯状态！
     if(archGroup)archGroup.visible=true;
+    camLookY=1.55;camLookZ=-dollyZ-11.0;
     ch.textContent='CHAPTER V · OUR GALLERY';title.textContent='时光有你';
     sub.textContent='星河之下，每一帧都是与你有关的时光。';hint.textContent='左右滑动漫游 · 点击照片放大';
     manual=null;paused=false;$('pause').textContent='暂停';
@@ -588,21 +717,47 @@ function updateScene(dt){
 
   if(mode==='portal'){
     phase+=dt;
-    const p=clamp(phase/3.0);
+    const p=clamp(phase/PORTAL_DUR);
+    const fadeOut=1.0-smooth(0.84,1.0,p);
     if(portalGroup){
-      portalGroup.userData.pMat.uniforms.uTime.value=age;
-      portalGroup.userData.pMat.uniforms.uProg.value=p;
-      portalGroup.userData.pMat.uniforms.uAlpha.value=1.0-smooth(0.75,1.0,p);
-      portalGroup.userData.rings.forEach((rg,i)=>{
-        rg.rotation.z=age*(0.2+i*0.04)*(i%2?1:-1);
-        rg.position.z=-6.5-i*2.8+p*12.0;
-        rg.material.opacity=(1.0-smooth(0.72,1.0,p))*0.28;
+      const pu=portalGroup.userData;
+      pu.pMat.uniforms.uTime.value=age;
+      pu.pMat.uniforms.uProg.value=p;
+      pu.pMat.uniforms.uAlpha.value=fadeOut;
+      pu.vortexMat.uniforms.uTime.value=age;
+      pu.vortexMat.uniforms.uProg.value=p;
+      pu.vortexMat.uniforms.uAlpha.value=fadeOut;
+      pu.astroOuter.rotation.z=age*0.26;
+      pu.astroInner.rotation.z=-age*0.42;
+      pu.gateGoldMat.opacity=fadeOut;
+      pu.gateHaloMat.opacity=0.28*fadeOut;
+      pu.gateIceMat.opacity=0.78*fadeOut;
+      pu.gemMat.opacity=0.95*fadeOut;
+      pu.gemSpriteMat.opacity=0.65*fadeOut;
+      const coreFade=fadeOut*(1.0-smooth(0.60,0.90,p));
+      if(pu.coreBlueMat)pu.coreBlueMat.opacity=0.20*coreFade;
+      if(pu.coreGoldMat)pu.coreGoldMat.opacity=0.15*coreFade;
+      pu.rings.forEach((rg,i)=>{
+        rg.rotation.z=age*(0.24+i*0.05)*(i%2?1:-1);
+        rg.material.opacity=fadeOut*0.28;
       });
     }
-    dollyZ=mix(0,1.2,easeOut(p));
+    if(ambientDust){
+      const dustIn=smooth(0.62,0.98,p);
+      ambientDust.visible=dustIn>0.01;
+      ambientDust.material.uniforms.uTime.value=age;
+      ambientDust.material.uniforms.uZ.value=0;
+      ambientDust.material.uniforms.uAlpha.value=dustIn;
+    }
+    // 相机从 z=+14.5 加速飞行穿过 z=+2.2 星门正中心，最终丝滑停止于 z=0.0 无缝接棒 rise
+    dollyZ=mix(-14.5,0.0,easeInOut(p));
+    camLookY=mix(2.08,1.55,smooth(0.76,1.0,p));
+    camLookZ=-dollyZ-11.0;
     camera.position.set(0,camY,-dollyZ);
-    camera.lookAt(0,1.6,-dollyZ-12);
-    if(phase>=3.0){dollyZ=0;setMode('rise');}
+    camera.up.set(0,1,0);
+    camera.lookAt(0,camLookY,camLookZ);
+    camera.updateMatrixWorld();
+    if(phase>=PORTAL_DUR){dollyZ=0;setMode('rise');}
     return;
   }
 
@@ -764,9 +919,10 @@ function updateScene(dt){
     }
   }
 
+  camLookY=1.55;camLookZ=-dollyZ-11.0;
   camera.position.set(camX, camY, -dollyZ);
   camera.up.set(0,1,0);
-  camera.lookAt(lookX, 1.55, -dollyZ-11.0);
+  camera.lookAt(lookX, camLookY, camLookZ);
   camera.updateMatrixWorld();
 }
 
@@ -778,12 +934,14 @@ function render(now){
       age+=dt;
       if(waterMat)waterMat.uniforms.uGalleryAmt.value=0;
       if(ambientDust)ambientDust.visible=false;
-      camera.position.set(0,camY,0);camera.lookAt(0,1.6,-12);camera.updateMatrixWorld();
+      camLookY=1.55;camLookZ=-12;
+      camera.position.set(0,camY,0);camera.lookAt(0,camLookY,camLookZ);camera.updateMatrixWorld();
     }else if(mode==='end'){
       age+=dt;
       if(ambientDust)ambientDust.visible=false;
       if(endingHeart){endingHeart.rotation.y=Math.sin(age*0.4)*0.25;}
-      camera.position.set(0,1.9,0);camera.lookAt(0,2.5,-8);camera.updateMatrixWorld();
+      camLookY=2.5;camLookZ=-8;
+      camera.position.set(0,1.9,0);camera.lookAt(0,camLookY,camLookZ);camera.updateMatrixWorld();
     }
 
     skyDome.position.copy(camera.position);
@@ -796,7 +954,7 @@ function render(now){
       reflCam.fov=camera.fov;reflCam.aspect=camera.aspect;reflCam.updateProjectionMatrix();
       reflCam.position.set(camera.position.x, -camera.position.y, camera.position.z);
       reflCam.up.set(0,1,0);
-      reflCam.lookAt(lookX, -1.55, -dollyZ-11.0);
+      reflCam.lookAt(lookX, -camLookY, camLookZ);
       reflCam.updateMatrixWorld();
 
       skyDome.position.copy(reflCam.position);
@@ -844,10 +1002,12 @@ function demo(k){
 }
 
 function image(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src})}
+const BUILTIN_MEMORIES=Array.from({length:14},(_,i)=>'assets/memories/m'+String(i+1).padStart(2,'0')+'.jpg?v=25');
 async function load(list,isDemo=false){
   const n=++token;preview=isDemo;mode='load';$('loading').hidden=false;$('loadStart').hidden=true;$('loadText').textContent='正在整理星光与照片…';
   const data=await Promise.allSettled(list.slice(0,30).map(image));if(n!==token)return;
   images=data.filter(x=>x.status==='fulfilled').map(x=>x.value);
+  if(!images.length&&list===BUILTIN_MEMORIES){load(Array.from({length:14},(_,i)=>demo(i)),true);return;}
   cards=images.map((img,id)=>{let ratio=img.naturalWidth/img.naturalHeight,h=2.55,w=h*ratio;if(w>2.75){w=2.75;h=w/ratio}return{img,id,w,h}});
   if(!cards.length){$('loadText').textContent='没有可读取的照片，请重新选择。';$('import').hidden=false;return}
   buildCardGroups();
@@ -932,7 +1092,7 @@ resize();
 requestAnimationFrame(render);
 
 const initial=window.MEMORY_DATA||[];const secret=params.get('k');
-if(initial.length)load(initial,false);else if(secret)unlock(secret);else load(Array.from({length:14},(_,i)=>demo(i)),true);
+if(initial.length)load(initial,false);else if(secret)unlock(secret);else load(BUILTIN_MEMORIES,false);
 if(standalone){$('back').textContent='重新播放';$('endBack').textContent='再看星河'}
 if(new URLSearchParams(location.search).get('test')==='1'){
   window.__memoryTest={
