@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+  <defs>
+    <!-- 巴黎高定色系：深勃艮第红丝绒、深午夜星空蓝绒、24K香槟鎏金、月光冰银背光 -->
+    <linearGradient id="coutureCrimson" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0%" stop-color="#8c1d3d"/>
+      <stop offset="48%" stop-color="#4d0d22"/>
+      <stop offset="100%" stop-color="#1e040d"/>
+    </linearGradient>
+    <linearGradient id="coutureGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff8dc"/>
+      <stop offset="28%" stop-color="#f7d680"/>
+      <stop offset="68%" stop-color="#c99334"/>
+      <stop offset="100%" stop-color="#fff1bd"/>
+    </linearGradient>
+    <linearGradient id="coutureStag" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#b9ddff"/>
+      <stop offset="22%" stop-color="#3c629c"/>
+      <stop offset="68%" stop-color="#15244a"/>
+      <stop offset="100%" stop-color="#070d20"/>
+    </linearGradient>
+    <linearGradient id="coutureStagBack" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#486da6"/>
+      <stop offset="45%" stop-color="#121e3e"/>
+      <stop offset="100%" stop-color="#060b1c"/>
+    </linearGradient>
+    <linearGradient id="coutureRim" x1="0" y1="0" x2="1" y2="0.25">
+      <stop offset="0%" stop-color="#eef7ff"/>
+      <stop offset="55%" stop-color="#a6d4ff"/>
+      <stop offset="100%" stop-color="#ffebb5"/>
+    </linearGradient>
+    <radialGradient id="amberLantern" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#fffce8" stop-opacity="1"/>
+      <stop offset="30%" stop-color="#ffd982" stop-opacity="0.88"/>
+      <stop offset="68%" stop-color="#ffaa48" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ffaa48" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rudolphStar" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#fff2f5" stop-opacity="1"/>
+      <stop offset="34%" stop-color="#ff5475" stop-opacity="0.92"/>
+      <stop offset="72%" stop-color="#ff2e58" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#ff2e58" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 繁复高雅 24K 鎏金皇冠多叉鹿角 -->
+    <g id="coutureAntler" fill="none" stroke="url(#coutureGold)" stroke-linecap="round" stroke-linejoin="round">
+      <!-- 远侧主干与分支 -->
+      <path d="M-2,2 C-8,-14 -16,-32 -12,-50 C-10,-60 -17,-69 -23,-74" stroke-width="2.6" opacity="0.86"/>
+      <path d="M-10,-24 C-22,-28 -32,-38 -34,-50" stroke-width="2.0" opacity="0.84"/>
+      <path d="M-13,-42 C-3,-49 4,-60 1,-71" stroke-width="1.9" opacity="0.84"/>
+      <!-- 近侧主干与多叉王冠枝 -->
+      <path d="M5,0 C11,-17 14,-35 9,-53 C6,-63 12,-73 19,-78" stroke-width="3.2"/>
+      <path d="M11,-24 C24,-28 34,-37 36,-49" stroke-width="2.4"/>
+      <path d="M12,-41 C22,-47 28,-57 26,-68" stroke-width="2.2"/>
+      <path d="M10,-48 C1,-55 -4,-65 -2,-74" stroke-width="2.0"/>
+    </g>
+  </defs>
+
+  <!-- ==================== 1. 巴黎高定皇家巴洛克雪橇 & 电影剪影圣诞老人 ==================== -->
+  <g id="couture-sleigh">
+    <!-- 奢华丝绒礼品匣堆叠（统一定制配色，缀24K金丝带蝴蝶结） -->
+    <g transform="translate(88, 128)">
+      <path d="M6,62 C-8,42 -4,14 18,6 C38,-2 68,6 76,26 C82,42 74,64 54,72 Z" fill="url(#coutureCrimson)" stroke="url(#coutureGold)" stroke-width="1.8"/>
+      <path d="M18,10 C28,28 32,48 26,66 M48,10 C54,28 56,48 48,68" fill="none" stroke="url(#coutureGold)" stroke-width="1.3" opacity="0.85"/>
+      <path d="M40,8 L66,14 L60,38 L34,32 Z" fill="#17274d" stroke="url(#coutureGold)" stroke-width="1.6"/>
+      <path d="M53,11 L47,35 M37,20 L63,26" fill="none" stroke="url(#coutureGold)" stroke-width="2.0"/>
+      <path d="M12,-4 L34,2 L29,22 L7,16 Z" fill="url(#coutureCrimson)" stroke="url(#coutureGold)" stroke-width="1.5"/>
+      <path d="M23,-1 L18,19 M9,6 L32,12" fill="none" stroke="url(#coutureGold)" stroke-width="1.8"/>
+      <!-- 礼袋顶四芒金星徽 -->
+      <path d="M52,-6 L54,2 L62,4 L54,6 L52,14 L50,6 L42,4 L50,2 Z" fill="#fff5d0" opacity="0.9"/>
+    </g>
+
+    <!-- 高雅电影剪影圣诞老人（深酒红高领长斗篷滚 24K 金边、飘逸银须、无肉色卡通脸） -->
+    <g id="couture-santa" transform="translate(152, 86)">
+      <!-- 向后翻飞的高定长斗篷（双层折光金边） -->
+      <path d="M18,46 C-14,34 -46,44 -68,68 C-40,66 -14,72 14,90 Z" fill="url(#coutureCrimson)" stroke="url(#coutureGold)" stroke-width="1.7"/>
+      <path d="M-48,58 C-28,55 -8,62 10,76" fill="none" stroke="url(#coutureGold)" stroke-width="1.1" opacity="0.75"/>
+      <!-- 修长挺拔肩背与大衣轮廓 -->
+      <path d="M12,96 C10,58 22,38 44,36 C60,34 72,50 76,80 L84,104 L16,104 Z" fill="url(#coutureCrimson)" stroke="url(#coutureRim)" stroke-width="1.5"/>
+      <path d="M20,76 Q48,82 76,74" fill="none" stroke="url(#coutureGold)" stroke-width="2.6"/>
+      <!-- 优雅举臂挥手 & 轻执金缰 -->
+      <path d="M24,48 C8,34 -2,16 4,4 C8,0 14,4 14,10 C12,22 20,34 32,42 Z" fill="url(#coutureCrimson)" stroke="url(#coutureGold)" stroke-width="1.4"/>
+      <path d="M56,48 C74,56 92,62 106,58 C110,60 110,66 105,67 C88,70 68,66 52,58 Z" fill="url(#coutureCrimson)" stroke="url(#coutureGold)" stroke-width="1.4"/>
+      <!-- 剪影头冠、随风长帽与银白长须 -->
+      <path d="M32,34 C29,14 40,2 56,6 C62,8 65,14 60,18 L52,20 C58,28 58,42 46,52 C34,58 28,46 32,34 Z" fill="#131f42" stroke="url(#coutureRim)" stroke-width="1.4"/>
+      <path d="M40,28 C54,28 60,42 47,54 C35,60 28,48 34,38 Z" fill="#eaf3ff" stroke="#b9d6f8" stroke-width="0.9"/>
+      <path d="M31,20 C27,6 45,-2 62,8 C42,8 22,12 10,20 C-2,27 -8,23 -4,17 C2,10 18,4 34,5" fill="url(#coutureCrimson)" stroke="url(#coutureGold)" stroke-width="1.4"/>
+      <circle cx="-6" cy="21" r="4.8" fill="#fff8e8"/>
+    </g>
+
+    <!-- 巴洛克 24K 鎏金雕花雪橇主体 -->
+    <path d="M56,184 C44,156 60,132 90,140 C114,146 122,176 150,184 L234,184 C254,184 272,152 298,144 C318,138 330,156 314,176 C296,198 288,218 264,228 L104,234 C76,234 64,208 56,184 Z"
+          fill="url(#coutureCrimson)" stroke="url(#coutureGold)" stroke-width="3.0" stroke-linejoin="round"/>
+    <!-- 镂空巴洛克卷草金箔雕花 -->
+    <path d="M74,172 C88,154 114,158 118,176 C122,190 102,202 86,192 C76,186 78,172 88,172" fill="none" stroke="url(#coutureGold)" stroke-width="2.1"/>
+    <path d="M126,204 C162,216 212,214 252,198 C274,188 294,172 302,158" fill="none" stroke="url(#coutureGold)" stroke-width="2.2"/>
+    <path d="M174,194 C194,186 212,198 196,210 C182,218 164,204 174,194 Z" fill="none" stroke="url(#coutureGold)" stroke-width="1.8"/>
+    <!-- 24K 金雕花双弧滑板与镂空撑柱 -->
+    <path d="M124,232 C120,242 114,250 108,256 M140,231 L132,256 M236,228 L228,254 M252,226 C250,238 246,248 242,253" stroke="url(#coutureGold)" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M44,248 C72,262 110,259 154,257 L272,254 C314,252 338,232 341,208 C343,193 330,187 321,197 C315,205 324,213 330,208"
+          fill="none" stroke="url(#coutureGold)" stroke-width="4.6" stroke-linecap="round"/>
+    <path d="M58,254 C118,266 208,262 278,258 C312,256 334,240 342,218"
+          fill="none" stroke="url(#coutureGold)" stroke-width="1.5" opacity="0.78" stroke-linecap="round"/>
+    <!-- 车头黄金星灯（柔和温暖透光） -->
+    <g transform="translate(313, 162)">
+      <circle cx="0" cy="14" r="24" fill="url(#amberLantern)"/>
+      <path d="M-4,-5 L4,-5 L6,9 L-6,9 Z" fill="#ffeaa0" stroke="url(#coutureGold)" stroke-width="1.5"/>
+      <path d="M0,-12 L0,-5 M-6,9 L6,9" stroke="url(#coutureGold)" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- ==================== 2. 双股流金星光缰绳 ==================== -->
+  <g fill="none" stroke="url(#coutureGold)" stroke-linecap="round" opacity="0.86">
+    <path d="M258,146 C318,170 374,174 446,154 C520,136 564,142 620,132 C688,120 734,126 792,114 C862,98 906,106 972,96" stroke-width="1.9"/>
+    <path d="M258,150 C324,180 382,182 450,160 C524,144 568,148 624,138 C690,128 738,132 796,120 C864,104 908,112 976,102" stroke-width="1.25" opacity="0.62"/>
+  </g>
+
+  <!-- ==================== 3. 四匹封闭解剖轮廓腾空冰晶金角神鹿 ==================== -->
+
+  <!-- 第 4 匹神鹿（蓄势飞跃相位） -->
+  <g id="couture-stag-4" transform="translate(432, 160) scale(0.92)">
+    <use href="#coutureAntler" transform="translate(52, -41) rotate(7) scale(0.75)"/>
+    <!-- 远侧解剖轮廓双腿 -->
+    <path d="M-26,8 C-40,18 -54,28 -74,34 L-79,40 L-71,41 C-48,37 -32,26 -18,14 Z" fill="url(#coutureStagBack)"/>
+    <path d="M22,-2 C38,-10 54,-6 66,8 L71,16 L63,16 C51,3 38,-1 22,5 Z" fill="url(#coutureStagBack)"/>
+    <!-- 近侧封闭解剖轮廓躯干 + 修长弯颈 + 精美前伸跃足 & 后蹬长腿 -->
+    <path d="M-40,0 C-50,-6 -60,-3 -65,4 C-55,12 -44,12 -36,10
+             C-32,16 -38,28 -52,38 L-72,48 L-76,54 L-66,53 C-44,44 -28,28 -18,15
+             C0,19 14,16 25,11 C40,15 54,24 72,20 L79,22 L75,15 C59,16 44,4 32,-6
+             C40,-18 44,-31 51,-37 L67,-37 L73,-43 C63,-49 52,-54 44,-49
+             C36,-43 32,-26 22,-14 C5,-12 -22,-15 -40,0 Z"
+          fill="url(#coutureStag)" stroke="url(#coutureRim)" stroke-width="1.5" stroke-linejoin="round"/>
+    <!-- 鎏金颈环小铃 -->
+    <path d="M27,-16 Q39,-4 31,8" fill="none" stroke="url(#coutureGold)" stroke-width="2.8" stroke-linecap="round"/>
+    <circle cx="38" cy="-7" r="3.4" fill="url(#coutureGold)"/>
+  </g>
+
+  <!-- 第 3 匹神鹿（高昂踏云相位） -->
+  <g id="couture-stag-3" transform="translate(604, 136) scale(0.95)">
+    <use href="#coutureAntler" transform="translate(52, -42) rotate(4) scale(0.78)"/>
+    <path d="M-24,10 C-36,24 -48,40 -60,52 L-64,59 L-56,57 C-42,45 -28,30 -16,15 Z" fill="url(#coutureStagBack)"/>
+    <path d="M20,-4 C38,-16 54,-14 66,-2 L71,5 L63,4 C51,-7 37,-9 22,3 Z" fill="url(#coutureStagBack)"/>
+    <path d="M-40,0 C-51,-6 -61,-3 -66,4 C-56,12 -44,12 -36,10
+             C-30,18 -35,34 -46,48 L-58,64 L-61,70 L-51,67 C-37,51 -24,33 -17,15
+             C1,19 15,16 26,10 C42,-2 60,-8 76,6 L83,9 L80,1 C63,-14 44,-14 31,-5
+             C40,-18 44,-32 51,-38 L67,-38 L73,-44 C63,-50 52,-55 44,-50
+             C36,-44 32,-27 22,-15 C5,-13 -22,-16 -40,0 Z"
+          fill="url(#coutureStag)" stroke="url(#coutureRim)" stroke-width="1.55" stroke-linejoin="round"/>
+    <path d="M27,-16 Q39,-4 31,8" fill="none" stroke="url(#coutureGold)" stroke-width="2.8" stroke-linecap="round"/>
+    <circle cx="38" cy="-7" r="3.5" fill="url(#coutureGold)"/>
+  </g>
+
+  <!-- 第 2 匹神鹿（疾驰舒展滑翔相位） -->
+  <g id="couture-stag-2" transform="translate(780, 118) scale(0.98)">
+    <use href="#coutureAntler" transform="translate(53, -41) rotate(9) scale(0.81)"/>
+    <path d="M-28,8 C-46,16 -64,20 -84,20 L-90,25 L-82,27 C-60,27 -40,22 -20,13 Z" fill="url(#coutureStagBack)"/>
+    <path d="M24,-1 C44,-4 60,4 74,16 L80,22 L72,22 C58,10 42,3 23,6 Z" fill="url(#coutureStagBack)"/>
+    <path d="M-42,0 C-53,-5 -63,-2 -68,5 C-57,13 -45,12 -37,10
+             C-34,16 -45,26 -62,31 L-86,33 L-91,38 L-80,39 C-56,37 -34,26 -20,14
+             C-1,18 14,16 27,11 C46,10 64,18 82,10 L89,11 L85,4 C66,10 48,-1 33,-6
+             C41,-18 45,-31 52,-37 L68,-37 L74,-43 C64,-49 53,-54 45,-49
+             C37,-43 33,-26 23,-14 C5,-12 -24,-15 -42,0 Z"
+          fill="url(#coutureStag)" stroke="url(#coutureRim)" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M28,-16 Q40,-4 32,8" fill="none" stroke="url(#coutureGold)" stroke-width="2.9" stroke-linecap="round"/>
+    <circle cx="39" cy="-7" r="3.6" fill="url(#coutureGold)"/>
+  </g>
+
+  <!-- 第 1 匹领头神鹿 · 鲁道夫（昂首腾飞 + 奢华星芒红宝石鼻尖） -->
+  <g id="couture-rudolph" transform="translate(966, 98) scale(1.04)">
+    <use href="#coutureAntler" transform="translate(54, -44) rotate(5) scale(0.88)"/>
+    <path d="M-26,9 C-42,22 -56,34 -72,44 L-77,50 L-68,49 C-50,39 -34,27 -18,14 Z" fill="url(#coutureStagBack)"/>
+    <path d="M22,-5 C42,-16 58,-12 72,0 L78,7 L70,6 C56,-6 40,-9 24,2 Z" fill="url(#coutureStagBack)"/>
+    <path d="M-42,0 C-53,-6 -63,-3 -68,4 C-58,13 -45,12 -37,10
+             C-32,18 -40,32 -54,44 L-70,56 L-75,62 L-64,60 C-46,47 -30,30 -20,15
+             C0,19 15,17 28,11 C46,-4 66,-6 84,8 L91,10 L87,2 C68,-14 48,-13 34,-6
+             C43,-20 47,-34 54,-40 L70,-40 L76,-46 C65,-52 54,-57 45,-52
+             C37,-45 33,-28 23,-15 C5,-13 -24,-16 -42,0 Z"
+          fill="url(#coutureStag)" stroke="url(#coutureRim)" stroke-width="1.65" stroke-linejoin="round"/>
+    <path d="M29,-17 Q41,-5 33,8" fill="none" stroke="url(#coutureGold)" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="40" cy="-8" r="4.0" fill="url(#coutureGold)"/>
+    <!-- 鲁道夫星芒红宝石鼻尖 -->
+    <circle cx="75" cy="-42" r="13" fill="url(#rudolphStar)"/>
+    <circle cx="75" cy="-42" r="2.8" fill="#ff5475" stroke="#fff4f7" stroke-width="0.9"/>
+  </g>
+</svg>

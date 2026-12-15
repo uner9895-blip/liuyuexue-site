@@ -261,45 +261,48 @@
       col+=haloCol*(haloInner+haloOuter)*visibleSky;
       col=mix(col,moonCol,disc*visibleSky*mix(.92,.72,uRose*.4));
 
-      float cycle=mod(max(0.,t-10.0),39.);
-      float fly=cycle/10.;
-      if(t>=10.&&fly<1.&&uSleighReady>.5){
-        float w=min(asp*.66,.38);
-        vec2 center=vec2(-w*.56+(asp+w*1.12)*fly,.855+.022*sin(fly*3.14159));
+      // V26 皇家鎏金 4 匹神鹿飞天雪橇（t=7.5s 首次优雅掠月滑翔，Mipmap 无锯齿，尾部魔法星尘绝不穿模）
+      float cycle=mod(max(0.0,t-7.5),24.0);
+      float fly=cycle/11.5;
+      if(t>=7.5&&fly<1.0&&uSleighReady>0.5){
+        float w=min(asp*0.72,0.46);
+        vec2 center=vec2(-w*0.56+(asp+w*1.12)*fly, 0.808+0.044*sin(fly*3.14159));
         vec2 delta=p-center;
-        vec2 st=delta/vec2(w,w*.25)+.5;
-        if(st.x>0.&&st.x<1.&&st.y>0.&&st.y<1.){
-          float alpha=texture2D(uSleigh,st).a*visibleSky;
-          vec2 px=vec2(1.0/1024.0, 1.0/256.0);
-          float aNei=0.25*(
-            texture2D(uSleigh,st+vec2(-px.x*1.4, px.y*1.4)).a +
-            texture2D(uSleigh,st+vec2( px.x*1.4, px.y*1.4)).a +
-            texture2D(uSleigh,st+vec2(-px.x*1.4,-px.y*1.4)).a +
-            texture2D(uSleigh,st+vec2( px.x*1.4,-px.y*1.4)).a
-          )*visibleSky;
-          float rimSoft=smoothstep(0.02, 0.36, max(0.0, alpha - aNei)) * smoothstep(0.15, 0.85, alpha);
-          vec3 silCol=mix(vec3(.006,.012,.028), vec3(.024,.045,.090), alpha);
-          col=mix(col,silCol,alpha*.92);
-          col+=mix(vec3(.78,.91,1.0), vec3(1.0,.86,.95), uRose*.5)*rimSoft*.55;
+        vec2 st=delta/vec2(w,w*0.25)+0.5;
+        if(st.x>0.0&&st.x<1.0&&st.y>0.0&&st.y<1.0){
+          vec4 sl=texture2D(uSleigh,st);
+          float slAlpha=clamp(sl.a,0.0,1.0)*visibleSky;
+          float moonDist=length(p-moonP)/max(mr,0.001);
+          float overMoon=1.0-smoothstep(0.84,1.14,moonDist);
+          vec3 royalCol=sl.rgb*mix(vec3(0.95,0.98,1.06),vec3(1.06,0.94,1.0),uRose*0.65);
+          // 掠过明亮圆月盘面时自动增强经典剪影暗部对比并保留香槟金高光
+          float goldLum=max(0.0, royalCol.r - royalCol.b*0.65);
+          vec3 moonSil=mix(vec3(0.015,0.025,0.058), royalCol*1.12, smoothstep(0.18,0.62,goldLum));
+          vec3 finalSleigh=mix(royalCol, moonSil, overMoon*0.72);
+          col=mix(col, finalSleigh, slAlpha);
+          vec3 backHalo=mix(vec3(0.55,0.80,1.0), vec3(1.0,0.82,0.52), goldLum);
+          col+=backHalo*slAlpha*(0.06+0.12*(1.0-overMoon))*visibleSky;
         }
-        float tx=(p.x-center.x+w*.50)/max(w,.001);
-        float dy1=p.y-center.y+.012*sin(tx*13.);
-        float dy2=p.y-center.y-.008*cos(tx*17.+1.2);
-        float sparkW=0.72 + 0.28*sin(tx*65.0 - t*9.0);
-        float sparkW2=0.65 + 0.35*sin(tx*95.0 - t*12.5 + 1.8);
-        float env=(1.-smoothstep(.02,.52,abs(tx)))*smoothstep(-.82,-.03,tx);
-        float trail1=env*exp(-dy1*dy1/.000018)*sparkW;
-        float trail2=env*exp(-dy2*dy2/.000042)*sparkW2*.65;
-        vec3 dustCol1=mix(vec3(.92,.78,.48), vec3(1.0,.80,.90), uRose*.45);
-        vec3 dustCol2=mix(vec3(.68,.86,1.0), vec3(.98,.74,.88), uRose*.55);
-        col+=(dustCol1*trail1 + dustCol2*trail2)*.42*visibleSky;
+        // 魔法金蓝星尘拖尾精准锁定在雪橇尾端后方，100% 绝不穿模机身
+        float tailStart=center.x-w*0.41;
+        float tx=(p.x-tailStart)/max(w,0.001);
+        float dy1=p.y-(center.y-w*0.045)+0.010*sin(tx*14.0-t*2.4);
+        float dy2=p.y-(center.y-w*0.025)-0.007*cos(tx*19.0+t*3.1);
+        float tailMask=smoothstep(0.02,-0.04,tx)*(1.0-smoothstep(-0.06,-0.92,tx));
+        float sparkW=0.68+0.32*sin(tx*70.0-t*11.0);
+        float sparkW2=0.62+0.38*sin(tx*105.0-t*14.5+1.8);
+        float trail1=tailMask*exp(-dy1*dy1/0.000016)*sparkW;
+        float trail2=tailMask*exp(-dy2*dy2/0.000038)*sparkW2*0.68;
+        vec3 dustCol1=mix(vec3(1.0,0.86,0.52), vec3(1.0,0.82,0.92), uRose*0.42);
+        vec3 dustCol2=mix(vec3(0.70,0.90,1.0), vec3(1.0,0.78,0.92), uRose*0.55);
+        col+=(dustCol1*trail1+dustCol2*trail2)*0.54*visibleSky;
       }
     }
     if(uMetOn>.5){col += meteorLight(p,uMet[0],uMetB[0],t,asp);col += meteorLight(p,uMet[1],uMetB[1],t,asp);}
     gl_FragColor = vec4(col, 1.0);
   }`;
 
-  // ---------------- 树针叶：V23 星尘风暴螺旋汇聚 + 11层大裙摆立体对比 + 加冕流金洗礼 ----------------
+  // ---------------- 树针叶：V26 先现深邃宝石树骨 + 螺旋径向花瓣绽放 + 自顶向下流金瀑布加冕 ----------------
   S.treeVert = `
   attribute vec4 aRnd; attribute vec2 aInfo;
   uniform float uTime, uPx, uH, uT0, uT1, uMode; uniform float uRose;
@@ -307,17 +310,17 @@
   varying vec3 vCol; varying float vA;
   void main(){
     float yn = position.y/uH;
-    float birth = uT0 + yn*(uT1-uT0-1.25) + aRnd.x*0.52;
-    float pr = clamp((uTime-birth)/1.35, 0.0, 1.0);
-    float e = 1.0 - pow(clamp(1.0-pr, 0.0, 1.0), 3.0);
     float ang = atan(position.z, position.x);
     float rr = length(position.xz);
+    float ang01 = fract((ang - 0.6) / 6.283185);
+    float birth = uT0 + yn*(uT1-uT0-0.85) + ang01*0.14 + aRnd.x*0.34;
+    float pr = clamp((uTime-birth)/0.95, 0.0, 1.0);
+    float e = 1.0 - pow(clamp(1.0-pr, 0.0, 1.0), 3.0);
     float k = 1.0 - e;
-    // 星尘风暴自地面旋转漩涡沿大角度螺旋飞升汇聚成树
-    float cA = ang + k * (3.4 + 2.0*yn) + k*(aRnd.y - 0.5)*0.6;
-    float vortexR = mix(rr, 1.45 + 4.4*aRnd.z + 1.2*(1.0-yn), pow(clamp(k, 0.0, 1.0), 0.78));
-    float vortexY = mix(position.y, 0.08 + 0.75*aRnd.w*yn, pow(clamp(k, 0.0, 1.0), 0.72));
-    vec3 pos = vec3(cos(cA)*vortexR, vortexY, sin(cA)*vortexR);
+    // 告别平头白柱截断：粒子轻盈贴合树骨并在彗星到达时呈花瓣螺旋舒展绽放
+    float cA = ang + k * (1.45 + 0.85*yn);
+    float bloomScale = mix(0.66, 1.0, e);
+    vec3 pos = vec3(cos(cA)*rr*bloomScale, position.y - k*(0.42 + 0.25*aRnd.w), sin(cA)*rr*bloomScale);
     float alive=smoothstep(.82,1.,pr);
     float sway=sin(uTime*1.12+yn*8.2+ang*2.0);
     float drift=alive*(.011+.026*clamp(rr/4.55,0.,1.))*sway;
@@ -335,11 +338,12 @@
     float rMax = 4.55 * pow(max(1.0 - yn, 0.0), 0.82) + 0.12;
     float radN = clamp(rr / rMax, 0.0, 1.0);
 
-    // 飞行凝聚期耀眼星火 + 逐层引燃火冠前沿 + 4.5~6.0s 自顶向下流金加冕波
-    float flyGlow = sin(clamp(pr, 0.0, 1.0) * 3.141592) * (1.0 - smoothstep(0.68, 1.0, pr));
-    float igniteEdge = exp(-pow((pr - 0.50) / 0.20, 2.0)) * (0.55 + 0.45 * radN);
-    float crownPos = 1.18 - clamp((uTime - 4.50) / 1.55, 0.0, 1.42);
-    float crownWave = exp(-pow((yn - crownPos) / 0.12, 2.0)) * smoothstep(4.44, 4.62, uTime) * (1.0 - smoothstep(5.85, 6.25, uTime));
+    // 树骨深宝石微光预览 + 克制华丽的枝梢金钻引燃波 + 3.6~5.25s 自顶向下流金加冕瀑布
+    float ghostVis = smoothstep(1.25, 2.05, uTime) * (1.0 - smoothstep(0.0, 0.35, pr)) * (0.20 + 0.14*radN);
+    float igniteEdge = exp(-pow((pr - 0.38) / 0.22, 2.0)) * (0.35 + 0.65 * radN);
+    float flyGlow = sin(clamp(pr, 0.0, 1.0) * 3.141592) * (1.0 - smoothstep(0.68, 1.0, pr)) * 0.65;
+    float crownPos = 1.18 - clamp((uTime - 3.60) / 1.55, 0.0, 1.42);
+    float crownWave = exp(-pow((yn - crownPos) / 0.12, 2.0)) * smoothstep(3.52, 3.72, uTime) * (1.0 - smoothstep(5.05, 5.45, uTime));
 
     if(uMode < 0.5){
       // V24 枝层明暗雕刻（拉大深宝蓝/深玫紫层底暗影与外梢晶亮反差，消灭灰白泛雾感）
@@ -371,31 +375,33 @@
       float sparkle = pow(max(0.0, .5+.5*sin(uTime*(1.4+aRnd.y*2.4)+aRnd.w*58.)), 14.0);
       float diamond = step(.885, aRnd.w) * (0.42 + 1.32*sparkle + 0.75*wave) * alive;
       c += mix(vec3(0.90, 0.98, 1.0), vec3(1.0, 0.88, 0.96), uRose) * diamond;
-      c += vec3(1.0, 0.90, 0.68) * (flyGlow * 0.72 + igniteEdge * 0.52 + crownWave * 0.96);
-      c += light * (0.06 * wave * alive + igniteEdge * 0.36);
-      float vis = smoothstep(0.18, 0.88, pr);
+      c += vec3(1.0, 0.88, 0.58) * (flyGlow * 0.42 + igniteEdge * 0.62 + crownWave * 1.05);
+      c += light * (0.06 * wave * alive + igniteEdge * 0.34);
+      vec3 ghostCol = mix(base*0.95, light*0.85, radN*0.75);
+      c = mix(ghostCol, c, smoothstep(0.0, 0.35, pr));
+      float vis = max(smoothstep(0.10, 0.82, pr), ghostVis);
       vA = vis * mix(0.66, 0.98, smoothstep(0.32, 1.0, L));
       vCol = c;
-      float sz = mix(.017+.013*aRnd.z, .016+.015*aRnd.z, uRose) + step(.945, aRnd.w)*.017 + flyGlow*.014 + igniteEdge*.010 + crownWave*.011;
+      float sz = mix(.017+.013*aRnd.z, .016+.015*aRnd.z, uRose) + step(.945, aRnd.w)*.017 + flyGlow*.008 + igniteEdge*.012 + crownWave*.012;
       sz *= (1.0 + snowy*0.14);
       gl_PointSize = vis > 0.001 ? max(sz*uPx/(-mv.z)*vis, 1.15) : 0.0;
       if(vis <= 0.001) gl_Position = vec4(2.0,2.0,2.0,1.0);
     } else if(uMode < 1.5){
       // 柔绒宝石星雾外衬：蓬松丝绒辉光托住树冠层次
-      float pre = smoothstep(-0.7, 0.0, uTime - birth);
+      float pre = smoothstep(-0.35, 0.08, uTime - birth);
       float formA = pre * (1.0 - smoothstep(0.45, 1.0, pr));
       float sheenA = smoothstep(0.55, 1.0, pr);
       float tw = 0.55 + 0.45*pow(max(0.0, 0.5 + 0.5*sin(uTime*(1.8+aRnd.y*2.0)+aRnd.w*47.0)), 8.0);
       vec3 mistCol = mix(mix(vec3(.38,.78,1.0), light, .52+.40*aRnd.y), mix(vec3(1.0,.56,.82), light, .58), uRose);
-      mistCol = mix(mistCol, vec3(1.0, 0.89, 0.65), flyGlow*0.55 + crownWave*0.5);
-      vCol = mistCol * (formA*.048 + sheenA*mix(.078, .102, uRose)*tw + crownWave*.055);
+      mistCol = mix(mistCol, vec3(1.0, 0.89, 0.65), flyGlow*0.42 + igniteEdge*0.35 + crownWave*0.58);
+      vCol = mistCol * (formA*.034 + sheenA*mix(.078, .102, uRose)*tw + crownWave*.065);
       vA = max(formA, sheenA);
-      float sz = mix(0.24 + 0.18*aRnd.z, 0.058 + 0.054*aRnd.z + step(.91,aRnd.w)*.058*tw, sheenA);
+      float sz = mix(0.16 + 0.12*aRnd.z, 0.058 + 0.054*aRnd.z + step(.91,aRnd.w)*.058*tw, sheenA);
       gl_PointSize = vA > 0.001 ? sz*uPx/(-mv.z) : 0.0;
       if(vA <= 0.001) gl_Position = vec4(2.0,2.0,2.0,1.0);
     } else {
       // 树芯内发光体积云：冷暖交融次表面辉光
-      float vis = smoothstep(0.15, 0.95, pr);
+      float vis = max(smoothstep(0.12, 0.92, pr), ghostVis*0.75);
       float breathe = 0.90 + 0.10*sin(uTime*0.9 + yn*5.0 + aRnd.x*6.28);
       vec3 coreC = mix(base, light, 0.65);
       coreC = mix(coreC, mix(vec3(0.75, 0.96, 1.0), vec3(1.0, 0.85, 0.92), uRose), 0.25);
@@ -444,11 +450,11 @@
       vec3 vGW = vGL > 1e-4 ? vGD/vGL : vec3(0.0, 0.0, 1.0);
       float backG = mix(0.48, 1.10, smoothstep(-0.35, 0.45, dot(wpGDir, vGW)));
       vec3 goldCol = mix(vec3(1.0, 0.82, 0.46), vec3(1.0, 0.95, 0.80), shimmerG*0.65 + headG*0.5);
-      vCol = goldCol * (0.42 + 0.58*shimmerG + 0.72*headG) * backG;
-      vA = visG * (0.58 + 0.42*shimmerG) * backG;
+      vCol = goldCol * (0.62 + 0.72*shimmerG + 0.92*headG) * backG;
+      vA = visG * (0.64 + 0.36*shimmerG) * backG;
       vec4 mvG = viewMatrix * vec4(wpG, 1.0);
       gl_Position = projectionMatrix * mvG;
-      float szG = (0.026 + 0.018*aRnd.y + shimmerG*0.012 + headG*0.022);
+      float szG = (0.036 + 0.024*aRnd.y + shimmerG*0.016 + headG*0.028);
       gl_PointSize = vA > 0.001 ? max(1.0, szG*uPx/(-mvG.z)) : 0.0;
       return;
     }
@@ -698,7 +704,7 @@
     gl_PointSize = a > 0.001 ? sz*uPx/(-mv.z) : 0.0;
   }`;
 
-  // V21 连续星海雪原微地形（与礼盒接触阴影联动压暗，无黑白靶盘感）
+  // V26 连续星海雪原微地形（从黄金星盘中心向四周柔和漫开，彻底消灭灰白飞碟甜甜圈）
   S.galaxyVert = `
   attribute vec4 aPolar; attribute vec4 aRnd; attribute vec3 aCol;
   uniform float uTime, uPx, uR0, uR1, uGiftT0; uniform vec3 uTint; uniform float uRose;
@@ -706,17 +712,17 @@
   varying vec3 vCol; varying float vA;
   void main(){
     float r = aPolar.x;
-    float birth = uR0 + (r/14.5)*(uR1-uR0-1.0) + aRnd.x*0.45;
-    float p = clamp((uTime-birth)/1.3, 0.0, 1.0);
+    float birth = uR0 + pow(clamp(r/14.5, 0.0, 1.0), 0.88)*(uR1-uR0-0.7) + aRnd.x*0.42;
+    float p = clamp((uTime-birth)/1.25, 0.0, 1.0);
     float e = 1.0 - pow(clamp(1.0-p, 0.0, 1.0), 3.0);
-    float th = aPolar.y + uTime*aPolar.z - (1.0-e)*1.6;
-    float rd = mix(r*0.25, r, e);
+    float th = aPolar.y + uTime*aPolar.z - (1.0-e)*1.15;
+    float rd = mix(r*0.62, r, e);
     float rippleY = 0.02 + 0.035*sin(rd*0.75 + th*2.0) + aPolar.w;
     vec3 pos = vec3(cos(th)*rd, rippleY, sin(th)*rd);
     vec4 mv = modelViewMatrix*vec4(pos,1.0);
     gl_Position = projectionMatrix*mv;
     float tw = 0.72 + 0.28*sin(uTime*(0.7+aRnd.z*1.4) + aRnd.w*60.0);
-    float rFade = smoothstep(0.6, 2.2, rd) * (1.0 - smoothstep(11.0, 15.0, rd)*0.65);
+    float rFade = smoothstep(0.0, 1.6, rd) * (1.0 - smoothstep(8.2, 14.5, rd)*0.85);
     float boxDark = 0.0;
     for(int i=0; i<18; i++){
       vec4 b = uBoxes[i];
@@ -1006,25 +1012,33 @@
       float ring = exp(-dd*dd*1.35) * smoothstep(0.25, 0.85, dd) * 0.14 * appear;
       c += uBoxCols[i] * ring;
     }
-    float portalRing1 = exp(-pow((d-uPortalR)/0.075, 2.0)) * uPortalA;
-    float portalRing2 = exp(-pow((d-uPortalR*0.64)/0.055, 2.0)) * uPortalA * 0.72;
-    float impactFlash = exp(-d*d*0.55) * uPortalA * 0.35;
-    c += mix(vec3(0.65,0.88,1.0), uCol*2.1 + vec3(0.42), 0.45) * portalRing1 * 0.65;
-    c += vec3(1.0, 0.88, 0.58) * (portalRing2 * 0.62 + impactFlash);
+    float portalRing1 = exp(-pow((d-uPortalR)/0.085, 2.0)) * uPortalA;
+    float portalRing2 = exp(-pow((d-uPortalR*0.68)/0.060, 2.0)) * uPortalA * 0.78;
+    float portalRing3 = exp(-pow((d-uPortalR*0.42)/0.045, 2.0)) * uPortalA * 0.58;
+    float impactFlash = exp(-d*d*0.38) * uPortalA * 0.45;
+    c += mix(vec3(0.65,0.88,1.0), uCol*2.1 + vec3(0.42), 0.45) * (portalRing1 * 0.72 + portalRing3 * 0.52);
+    c += vec3(1.0, 0.88, 0.56) * (portalRing2 * 0.70 + impactFlash);
     if(uAstrolabeA > 0.005){
-      float reveal = smoothstep(d - 0.35, d + 0.45, max(0.8, uPortalR * 0.92)) * smoothstep(0.15, 0.45, d);
-      float ang1 = (d > 0.01 ? atan(vP.y, vP.x) : 0.0) + uTime * 0.28;
-      float ang2 = (d > 0.01 ? atan(vP.y, vP.x) : 0.0) - uTime * 0.42;
-      float outerTrack = exp(-pow((d - 4.55) / 0.058, 2.0)) + exp(-pow((d - 4.15) / 0.044, 2.0)) * 0.88;
-      float ticks24 = pow(max(0.0, cos(ang1 * 12.0)), 18.0) * smoothstep(4.00, 4.16, d) * smoothstep(4.70, 4.52, d);
-      float starR = 2.85 + 0.36 * cos(ang2 * 6.0);
-      float hexStar = exp(-pow((d - starR) / 0.056, 2.0)) * 0.98 + exp(-pow((d - 2.85) / 0.038, 2.0)) * 0.68;
-      float innerCompass = exp(-pow((d - 1.55) / 0.046, 2.0)) * 0.86;
-      float spokes8 = pow(max(0.0, cos(ang1 * 4.0)), 32.0) * smoothstep(1.35, 1.58, d) * smoothstep(4.25, 3.85, d) * 0.64;
-      float astroLum = (outerTrack * 0.78 + ticks24 * 0.90 + hexStar * 0.74 + innerCompass + spokes8) * uAstrolabeA * reveal;
-      vec3 goldCol = vec3(1.0, 0.86, 0.54);
-      vec3 starCol = mix(vec3(0.68, 0.90, 1.0), uCol * 2.2 + vec3(0.32), 0.45);
-      c += mix(goldCol, starCol, 0.24 + 0.22 * sin(ang1 * 2.0)) * astroLum * 1.25;
+      float reveal = smoothstep(d - 0.40, d + 0.50, max(1.0, uPortalR * 0.96)) * smoothstep(0.12, 0.45, d);
+      float a0 = d > 0.01 ? atan(vP.y, vP.x) : 0.0;
+      float ang1 = a0 + uTime * 0.26;
+      float ang2 = a0 - uTime * 0.38;
+      // 最外日晷星象环 (r=6.20 & 5.75 + 36刻度 + 12星钻节点)
+      float outerTrack = exp(-pow((d - 6.20) / 0.068, 2.0)) * 1.05 + exp(-pow((d - 5.75) / 0.048, 2.0)) * 0.90;
+      float ticks36 = pow(max(0.0, cos(ang1 * 18.0)), 22.0) * smoothstep(5.55, 5.78, d) * smoothstep(6.35, 6.18, d) * 0.95;
+      float nodes12 = pow(max(0.0, cos(ang1 * 6.0)), 28.0) * exp(-pow((d - 5.98) / 0.12, 2.0)) * 1.25;
+      // 中层交错双六芒星（十二角玫瑰花窗光阵 + r=4.05 基准环）
+      float starR1 = 4.05 + 0.46 * cos(ang2 * 6.0);
+      float starR2 = 4.05 + 0.46 * cos(ang1 * 6.0 + 0.5236);
+      float hexStar = exp(-pow((d - starR1) / 0.056, 2.0)) * 0.95 + exp(-pow((d - starR2) / 0.052, 2.0)) * 0.82 + exp(-pow((d - 4.05) / 0.042, 2.0)) * 0.68;
+      // 内层黄金罗盘核 (r=2.15 + 12道辐射星芒射线 + 核心金辉)
+      float innerCompass = exp(-pow((d - 2.15) / 0.052, 2.0)) * 0.92;
+      float spokes12 = pow(max(0.0, cos(ang1 * 6.0)), 34.0) * smoothstep(1.65, 2.15, d) * smoothstep(5.85, 5.15, d) * 0.68;
+      float coreSun = exp(-d * d * 0.65) * 0.36;
+      float astroLum = (outerTrack * 0.82 + ticks36 + nodes12 + hexStar * 0.78 + innerCompass + spokes12) * uAstrolabeA * reveal + coreSun * uAstrolabeA;
+      vec3 goldCol = vec3(1.0, 0.86, 0.52);
+      vec3 starCol = mix(vec3(0.70, 0.92, 1.0), uCol * 2.2 + vec3(0.32), 0.45);
+      c += mix(goldCol, starCol, 0.22 + 0.22 * sin(ang1 * 3.0)) * astroLum * 1.38;
     }
     gl_FragColor = vec4(c, 1.0);
   }`;

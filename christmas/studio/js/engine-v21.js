@@ -712,7 +712,7 @@
       this._ribPos = [0, 0, 0];
       this._ribPos2 = [0, 0, 0];
 
-      const COMET_N = 240;
+      const COMET_N = 300;
       const ctSeed = new Float32Array(COMET_N * 4);
       const rngC = U.mulberry32(2026);
       for (let i = 0; i < COMET_N * 4; i++) ctSeed[i] = rngC();
@@ -813,21 +813,23 @@
       this.ornBalls.visible = this.ornFlakes.visible = this.giftParticles.visible = this.bulbParticles.visible = true;
       this.matComp.uniforms.uBloom.value = rose ? .60 : .54;
 
-      // V25 三段式一镜到底电影开场运镜（t >= 6.6 后完全平滑回归 V24 稳态全景机位） + 时空之门推进缩放
+      // V26 高定微俯环绕大片运镜：保持开场全程视角海拔 >= 5.0 保障手机竖屏地面星盘宏伟铺展，t >= 6.0 回归稳态黄金机位
       const warpZoom = cfg.warpZoom || 0;
-      const wDrop = 1 - U.smooth(0.95, 1.85, t);
-      const wClimb = U.smooth(1.15, 1.95, t) * (1 - U.smooth(4.45, 6.35, t));
+      const wDrop = 1 - U.smooth(0.88, 1.65, t);
+      const wClimb = U.smooth(1.05, 1.70, t) * (1 - U.smooth(3.70, 5.75, t));
       const climbProg = U.clamp((t - T.ribbon0) / (T.ribbon1 - T.ribbon0), 0, 1);
-      const cineOrbit = -0.48 * (1 - U.easeInOutSine(U.clamp((t - 1.15) / 4.9, 0, 1))) * U.smooth(0.2, 1.2, t) * (1 - U.smooth(5.2, 6.5, t));
-      const cineElev = 0.13 * wDrop - 0.095 * wClimb;
-      const cineDist = 2.6 * (1 - U.easeInOutSine(U.clamp(t / 5.8, 0, 1))) - 2.35 * wClimb;
-      const cineTargetY = -1.65 * wDrop + U.lerp(-1.2, 1.15, climbProg) * wClimb;
+      const cineOrbit = -0.56 * (1 - U.easeInOutSine(U.clamp((t - 1.0) / 4.4, 0, 1))) * U.smooth(0.15, 1.0, t) * (1 - U.smooth(4.4, 5.85, t));
+      const cineElev = 0.16 * wDrop + 0.045 * wClimb;
+      const cineDist = 2.4 * (1 - U.easeInOutSine(U.clamp(t / 5.4, 0, 1))) - 2.2 * wClimb;
+      const cineTargetY = -1.45 * wDrop + U.lerp(-0.55, 0.95, climbProg) * wClimb;
       const orbit = (cfg.orbit || 0) + cineOrbit, elev = (cfg.elevation || 0) + cineElev, px = cfg.panX || 0, py = cfg.panY || 0;
       const dist = (26.3 + cineDist) * Math.max(1, 0.79 / cam.aspect) / ((cfg.zoom || 1) * (1 + warpZoom));
       const baseTargetY = cam.aspect < 1 ? 4.35 : 4.72;
       const targetY = baseTargetY + cineTargetY - py;
       const rightX = Math.cos(orbit) * px, rightZ = -Math.sin(orbit) * px;
-      cam.position.set(Math.sin(orbit) * dist * Math.cos(elev) - rightX, 4.25 + dist * Math.sin(elev) - py, Math.cos(orbit) * dist * Math.cos(elev) - rightZ);
+      const rawCamY = 4.25 + dist * Math.sin(elev) - py;
+      const camYPos = t < 6.0 ? Math.max(5.0, rawCamY) : rawCamY;
+      cam.position.set(Math.sin(orbit) * dist * Math.cos(elev) - rightX, camYPos, Math.cos(orbit) * dist * Math.cos(elev) - rightZ);
       cam.lookAt(-rightX, targetY, -rightZ);
       cam.updateMatrixWorld();
       this.tmpV.set(cam.position.x, cam.position.y, cam.position.z - 3000).project(cam);
@@ -855,10 +857,12 @@
       this.poolU.uA.value = treeAppear;
       this.shadowU.uTreeA.value = treeAppear;
       const pp = U.clamp((t - T.portal0) / (T.portal1 - T.portal0), 0, 1);
-      this.poolU.uPortalR.value = 0.6 + U.easeOutCubic(pp) * 9.6;
-      const ringBurst = Math.sin(Math.PI * U.clamp((t - T.portal0) / 1.9, 0, 1));
-      this.poolU.uPortalA.value = ringBurst * 0.90;
-      this.poolU.uAstrolabeA.value = U.smooth(T.portal0, T.portal0 + 0.32, t) * (1 - U.smooth(T.portal1 - 1.1, T.portal1, t)) * 0.92;
+      const preWake = U.smooth(0.45, T.portal0, t) * 0.28;
+      this.poolU.uPortalR.value = Math.max(2.6 * preWake / 0.28, 0.8 + U.easeOutCubic(pp) * 11.4);
+      const ringBurst = Math.sin(Math.PI * U.clamp((t - T.portal0) / 1.85, 0, 1));
+      this.poolU.uPortalA.value = Math.max(preWake * 0.45, ringBurst * 0.96);
+      const fullAstro = U.smooth(T.portal0, T.portal0 + 0.28, t) * (1 - U.smooth(T.portal1 - 1.15, T.portal1, t)) * 0.98;
+      this.poolU.uAstrolabeA.value = Math.max(preWake * (1 - U.smooth(T.portal0, T.portal0 + 0.25, t)), fullAstro);
 
       // 彩带头部
       const RA = 0.25, rdur = (T.ribbon1 - T.ribbon0) / (1 + RA / 2);
@@ -881,20 +885,24 @@
       fp.aSize.setX(0, (rose ? .58 : .96) * U.smooth(T.starForm0, T.starForm1 + 0.25, t));
       fp.aCol.setXYZ(0, rose ? 1.0 : .74, rose ? .68 : .92, rose ? .86 : 1.0);
 
-      // 1 & 2: 第一幕天降许愿彗星弧线坠地 -> 第二幕双螺旋领航彗星冲顶耀斑
+      // 1 & 2: 第一幕双天降许愿星弧线对称俯冲对撞 -> 第二幕双螺旋冰金双龙彗星冲顶耀斑
       const rotY = this.treeGroup.rotation.y;
       const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
       if (t >= T.wish0 && t < T.wish1) {
         const w = U.easeInOutCubic((t - T.wish0) / (T.wish1 - T.wish0));
-        const wx = U.lerp(-5.2, 0.0, w);
-        const wy = U.lerp(13.5, 0.45, w * w) + Math.sin(w * Math.PI) * 1.4;
-        const wz = U.lerp(-2.5, 0.0, w);
-        fp.position.setXYZ(1, wx, wy, wz);
-        fp.aSize.setX(1, U.lerp(1.1, 2.2, w));
-        fp.aCol.setXYZ(1, 1.0, 0.92, 0.72);
-        fp.position.setXYZ(2, wx - 0.18, wy + 0.28, wz - 0.12);
-        fp.aSize.setX(2, 0.75 * (1 - 0.3 * w));
-        fp.aCol.setXYZ(2, 0.72, 0.90, 1.0);
+        const wx1 = U.lerp(-6.2, 0.0, w);
+        const wy1 = U.lerp(13.8, 0.45, w * w) + Math.sin(w * Math.PI) * 1.45;
+        const wz1 = U.lerp(-2.5, 0.0, w);
+        fp.position.setXYZ(1, wx1, wy1, wz1);
+        fp.aSize.setX(1, U.lerp(1.25, 2.55, w));
+        fp.aCol.setXYZ(1, 1.0, 0.90, 0.62);
+
+        const wx2 = U.lerp(5.8, 0.0, w);
+        const wy2 = U.lerp(12.6, 0.45, w * w) + Math.sin(w * Math.PI) * 1.25;
+        const wz2 = U.lerp(-1.8, 0.0, w);
+        fp.position.setXYZ(2, wx2, wy2, wz2);
+        fp.aSize.setX(2, U.lerp(1.05, 2.10, w));
+        fp.aCol.setXYZ(2, rose ? 1.0 : 0.72, rose ? 0.76 : 0.92, 1.0);
         fp.aSize.setX(3, 0);
       } else if (t >= T.ribbon0 && t < T.ribbon1 + 0.75) {
         const headU = U.clamp(this.ribbonU.uHead.value, 0, 1);
@@ -902,17 +910,17 @@
         ribbonPos(headU, this._ribPos2, Math.PI);
         const lx1 = this._ribPos[0], ly1 = this._ribPos[1] + LIFT, lz1 = this._ribPos[2];
         const lx2 = this._ribPos2[0], ly2 = this._ribPos2[1] + LIFT, lz2 = this._ribPos2[2];
-        const env = U.smooth(T.ribbon0, T.ribbon0 + 0.18, t) * (1 - U.smooth(T.ribbon1 - 0.05, T.ribbon1 + 0.72, t));
+        const env = U.smooth(T.ribbon0, T.ribbon0 + 0.16, t) * (1 - U.smooth(T.ribbon1 - 0.05, T.ribbon1 + 0.72, t));
         fp.position.setXYZ(1, lx1 * cosR + lz1 * sinR, ly1, -lx1 * sinR + lz1 * cosR);
-        fp.aSize.setX(1, 2.35 * env);
+        fp.aSize.setX(1, 2.50 * env);
         fp.aCol.setXYZ(1, rose ? 1.0 : 0.85, rose ? 0.78 : 0.96, rose ? 0.92 : 1.0);
         fp.position.setXYZ(2, lx2 * cosR + lz2 * sinR, ly2, -lx2 * sinR + lz2 * cosR);
-        fp.aSize.setX(2, 1.65 * env);
+        fp.aSize.setX(2, 1.95 * env);
         fp.aCol.setXYZ(2, 1.0, 0.86, 0.52);
         // 冲顶瞬闪加冕耀斑
         const crownBurst = Math.exp(-Math.pow((t - T.starForm0) / 0.28, 2));
         fp.position.setXYZ(3, 0, H + 0.52 + LIFT, 0);
-        fp.aSize.setX(3, 3.6 * crownBurst);
+        fp.aSize.setX(3, 4.0 * crownBurst);
         fp.aCol.setXYZ(3, 1.0, 0.95, 0.82);
       } else {
         fp.aSize.setX(1, 0);
@@ -921,25 +929,25 @@
       }
       fp.position.needsUpdate = fp.aSize.needsUpdate = fp.aCol.needsUpdate = true;
 
-      // V25 三维双螺旋彗星瀑布尾迹（0..109 主彗星，110..179 副真金彗星）+ 树顶 3D 加冕星环冲击波（180..239）
+      // V26 300 颗双龙彗星瀑布尾迹（0..99 主星，100..179 副星）+ 树顶双层 3D 加冕星环冲击波与垂落金雨（180..299）
       const ctA = this.cometGeo.attributes;
-      if (t >= T.wish0 && t < T.starForm0 + 1.75) {
+      if (t >= T.wish0 && t < T.starForm0 + 2.15) {
         this.cometPts.visible = true;
         const seeds = this._ctSeed;
         const tmpC = [0, 0, 0];
-        for (let i = 0; i < 240; i++) {
+        for (let i = 0; i < 300; i++) {
           let cx = 0, cy = 0, cz = 0, alpha = 0, sz = 0.08;
           let rC = 1.0, gC = 0.92, bC = 0.72;
-          if (i < 110) {
-            const frac = i / 109;
+          if (i < 100) {
+            const frac = i / 99;
             const tEval = t - frac * 0.46;
             if (tEval >= T.wish0 && tEval < T.wish1) {
               const w = U.easeInOutCubic((tEval - T.wish0) / (T.wish1 - T.wish0));
-              cx = U.lerp(-5.2, 0.0, w);
-              cy = U.lerp(13.5, 0.45, w * w) + Math.sin(w * Math.PI) * 1.4;
+              cx = U.lerp(-6.2, 0.0, w);
+              cy = U.lerp(13.8, 0.45, w * w) + Math.sin(w * Math.PI) * 1.45;
               cz = U.lerp(-2.5, 0.0, w);
-              alpha = Math.pow(1 - frac, 1.32) * 0.96;
-            } else if (tEval >= T.ribbon0 && tEval < T.ribbon1 + 0.38) {
+              alpha = Math.pow(1 - frac, 1.28) * 0.96;
+            } else if (tEval >= T.ribbon0 && tEval < T.ribbon1 + 0.35) {
               const rrx = (tEval - T.ribbon0) / rdur;
               const hu = U.clamp(rrx <= 0 ? 0 : (rrx < RA ? rrx * rrx / (2 * RA) : rrx - RA / 2), 0, 1);
               ribbonPos(hu, tmpC, 0);
@@ -948,19 +956,25 @@
               cx = tmpC[0] * cR + tmpC[2] * sR;
               cy = tmpC[1] + LIFT;
               cz = -tmpC[0] * sR + tmpC[2] * cR;
-              alpha = Math.pow(1 - frac, 1.38) * (1 - U.smooth(T.ribbon1, T.ribbon1 + 0.38, tEval));
+              alpha = Math.pow(1 - frac, 1.35) * (1 - U.smooth(T.ribbon1, T.ribbon1 + 0.35, tEval));
             }
             const spread = 0.04 + frac * 0.25;
             cx += (seeds[i * 4] - 0.5) * spread;
             cy += (seeds[i * 4 + 1] - 0.5) * spread - frac * 0.14;
             cz += (seeds[i * 4 + 2] - 0.5) * spread;
-            sz = (1 - frac * 0.65) * (0.092 + 0.082 * seeds[i * 4 + 3]);
+            sz = (1 - frac * 0.62) * (0.095 + 0.085 * seeds[i * 4 + 3]);
             const warm = 1 - frac * 0.65;
             rC = 1.0; gC = 0.88 + 0.08 * warm; bC = 0.55 + 0.40 * (1 - warm);
           } else if (i < 180) {
-            const frac = (i - 110) / 69;
-            const tEval = t - frac * 0.42;
-            if (tEval >= T.ribbon0 && tEval < T.ribbon1 + 0.38) {
+            const frac = (i - 100) / 79;
+            const tEval = t - frac * 0.44;
+            if (tEval >= T.wish0 && tEval < T.wish1) {
+              const w = U.easeInOutCubic((tEval - T.wish0) / (T.wish1 - T.wish0));
+              cx = U.lerp(5.8, 0.0, w);
+              cy = U.lerp(12.6, 0.45, w * w) + Math.sin(w * Math.PI) * 1.25;
+              cz = U.lerp(-1.8, 0.0, w);
+              alpha = Math.pow(1 - frac, 1.32) * 0.90;
+            } else if (tEval >= T.ribbon0 && tEval < T.ribbon1 + 0.35) {
               const rrx = (tEval - T.ribbon0) / rdur;
               const hu = U.clamp(rrx <= 0 ? 0 : (rrx < RA ? rrx * rrx / (2 * RA) : rrx - RA / 2), 0, 1);
               ribbonPos(hu, tmpC, Math.PI);
@@ -969,30 +983,47 @@
               cx = tmpC[0] * cR + tmpC[2] * sR;
               cy = tmpC[1] + LIFT;
               cz = -tmpC[0] * sR + tmpC[2] * cR;
-              alpha = Math.pow(1 - frac, 1.42) * 0.90 * (1 - U.smooth(T.ribbon1, T.ribbon1 + 0.38, tEval));
+              alpha = Math.pow(1 - frac, 1.38) * 0.92 * (1 - U.smooth(T.ribbon1, T.ribbon1 + 0.35, tEval));
             }
-            const spread = 0.03 + frac * 0.20;
+            const spread = 0.03 + frac * 0.22;
             cx += (seeds[i * 4] - 0.5) * spread;
             cy += (seeds[i * 4 + 1] - 0.5) * spread - frac * 0.12;
             cz += (seeds[i * 4 + 2] - 0.5) * spread;
-            sz = (1 - frac * 0.60) * (0.080 + 0.075 * seeds[i * 4 + 3]);
-            rC = 1.0; gC = 0.86; bC = 0.46 + 0.32 * (1 - frac);
-          } else {
+            sz = (1 - frac * 0.58) * (0.085 + 0.078 * seeds[i * 4 + 3]);
+            rC = 1.0; gC = 0.86; bC = 0.46 + 0.34 * (1 - frac);
+          } else if (i < 252) {
+            // 双层反向倾斜 3D 皇冠加冕星环冲击波
             const bi = i - 180;
-            const bp = U.clamp((t - T.starForm0) / 1.60, 0, 1);
+            const bp = U.clamp((t - T.starForm0) / 1.65, 0, 1);
             if (bp > 0 && bp < 1) {
-              const rad = 0.15 + U.easeOutCubic(bp) * (5.2 + seeds[i * 4] * 1.4);
-              const ang = (bi / 60) * Math.PI * 2 + seeds[i * 4 + 1] * 0.25 + bp * 0.7;
-              const tilt = (bi % 2 === 0 ? 0.24 : -0.24) * Math.sin(ang);
+              const ringLayer = bi % 2;
+              const rad = 0.18 + U.easeOutCubic(bp) * ((ringLayer === 0 ? 5.8 : 4.4) + seeds[i * 4] * 1.4);
+              const ang = (bi / 72) * Math.PI * 2 + seeds[i * 4 + 1] * 0.25 + bp * (ringLayer === 0 ? 0.75 : -0.65);
+              const tilt = (ringLayer === 0 ? 0.28 : -0.26) * Math.sin(ang);
               cx = Math.cos(ang) * rad;
               cz = Math.sin(ang) * rad;
-              cy = H + 0.52 + LIFT + tilt * rad * 0.36 - bp * bp * 0.85 + (seeds[i * 4 + 2] - 0.5) * 0.28;
-              alpha = U.smooth(0, 0.10, bp) * (1 - U.smooth(0.32, 1.0, bp)) * 0.96;
-              sz = (0.095 + 0.09 * seeds[i * 4 + 3]) * (1 - 0.35 * bp);
+              cy = H + 0.52 + LIFT + tilt * rad * 0.36 - bp * bp * 0.95 + (seeds[i * 4 + 2] - 0.5) * 0.26;
+              alpha = U.smooth(0, 0.09, bp) * (1 - U.smooth(0.32, 1.0, bp)) * 0.96;
+              sz = (0.098 + 0.090 * seeds[i * 4 + 3]) * (1 - 0.35 * bp);
               const isWarm = bi % 3 !== 0;
               rC = isWarm ? 1.0 : (rose ? 1.0 : 0.72);
               gC = isWarm ? 0.89 : (rose ? 0.72 : 0.94);
               bC = isWarm ? 0.56 : 1.0;
+            }
+          } else {
+            // 漫天华丽垂落 24K 香槟金钻星雨（48 颗自树顶星冠倾泻飘洒树身）
+            const di = i - 252;
+            const bp = U.clamp((t - T.starForm0 - seeds[i * 4] * 0.28) / 1.85, 0, 1);
+            if (bp > 0 && bp < 1) {
+              const fall = U.easeOutCubic(bp);
+              const rad = 0.35 + fall * (1.2 + seeds[i * 4 + 1] * 4.2);
+              const ang = (di / 48) * Math.PI * 2 + seeds[i * 4 + 2] * 1.4 - bp * 0.45;
+              cx = Math.cos(ang) * rad;
+              cz = Math.sin(ang) * rad;
+              cy = H + 0.65 + LIFT - Math.pow(bp, 1.28) * (5.2 + seeds[i * 4 + 3] * 4.8);
+              alpha = U.smooth(0, 0.12, bp) * (1 - U.smooth(0.45, 1.0, bp)) * 0.92;
+              sz = (0.082 + 0.072 * seeds[i * 4]) * (1 - 0.30 * bp);
+              rC = 1.0; gC = 0.88; bC = 0.54;
             }
           }
           ctA.position.setXYZ(i, cx, cy, cz);

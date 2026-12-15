@@ -53,34 +53,35 @@
     return { a: U.CYCLE[i % U.CYCLE.length], b: U.CYCLE[(i + 1) % U.CYCLE.length], mix: U.smooth(U.CYCLE_HOLD, per, f), idx: i };
   };
 
-  // V25 电影级一镜到底开场时间轴（秒）：消除拆信遮挡，对齐星盘唤醒、双螺旋冲顶与加冕爆发
+  // V26 极尽繁华电影级四幕开场时间轴（秒）：双星坠地大星盘 -> 宝石树骨与双龙螺旋冲顶 -> 3D加冕星环金雨 -> 礼花迎鹿
   U.T = {
-    wish0: 0.34, wish1: 1.26,
-    portal0: 1.18, portal1: 4.90,
-    ring0: 1.22, ring1: 3.35,
-    ribbon0: 1.26, ribbon1: 4.72,
-    tree0: 1.42, tree1: 4.88,
-    starForm0: 4.48, starForm1: 5.45,
-    garland0: 4.68, garland1: 5.95,
-    orn0: 4.92, orn1: 6.55,
-    bulbs0: 5.12, bulbs1: 6.45,
-    text0: 6.0,
-    fw0: 5.28,
-    meteor0: 1.8,
-    pan0: 4.2, pan1: 9.0,
+    wish0: 0.25, wish1: 1.18,
+    portal0: 1.12, portal1: 5.10,
+    ring0: 1.25, ring1: 3.65,
+    ribbon0: 1.18, ribbon1: 3.72,
+    tree0: 1.38, tree1: 3.92,
+    starForm0: 3.55, starForm1: 4.55,
+    garland0: 3.80, garland1: 5.15,
+    orn0: 4.05, orn1: 5.65,
+    bulbs0: 4.25, bulbs1: 5.55,
+    text0: 5.45,
+    fw0: 4.35,
+    meteor0: 1.4,
+    pan0: 3.6, pan1: 8.5,
   };
 
-  // 烟花
+  // 烟花（V26 首轮左右槽位紧凑齐放，营造树顶加冕瞬间盛大庆典感）
   U.FW_SLOTS = 3;
   U.FW_PERIOD = 6.6;
   U.FW_LIFE = 3.2;
   const FW_RANDOM = ['#ffffff', '#fff4dc', '#ffe0a0', '#ffd0e4', '#cfe8ff', '#e2d6ff', '#ffffff', '#ffe9c0'];
   U.fireworkSlot = function (slot, t, colorMode) {
-    const off = U.T.fw0 + slot * (U.FW_PERIOD / U.FW_SLOTS) + slot * 0.21;
+    const firstEnd = U.T.fw0 + U.FW_LIFE + 1.25;
+    const off = U.T.fw0 + (t < firstEnd + 1.2 ? slot * 0.65 : slot * (U.FW_PERIOD / U.FW_SLOTS) + slot * 0.21);
     if (t < off) return null;
-    const n = Math.floor((t - off) / U.FW_PERIOD);
-    const lt = (t - off) - n * U.FW_PERIOD;
-    if (lt > U.FW_LIFE + 1.2) return null;
+    const n = t < firstEnd + 1.2 ? 0 : Math.floor((t - (U.T.fw0 + slot * (U.FW_PERIOD / U.FW_SLOTS) + slot * 0.21)) / U.FW_PERIOD);
+    const lt = n === 0 && t < firstEnd + 1.2 ? (t - off) : (t - (U.T.fw0 + slot * (U.FW_PERIOD / U.FW_SLOTS) + slot * 0.21) - n * U.FW_PERIOD);
+    if (lt < 0 || lt > U.FW_LIFE + 1.2) return null;
     return U.fireworkParams(slot, n, lt, colorMode);
   };
   U.fireworkParams = function (slot, n, lt, colorMode) {

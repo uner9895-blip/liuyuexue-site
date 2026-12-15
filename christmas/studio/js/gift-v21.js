@@ -7,7 +7,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let engine,bg,pixel,playing=true,auto=!reduce,t=reduce?10:0,last=0,q=1,slow=0,fast=0;
 function fail(e){console.error(e);playing=false;status.hidden=false;status.textContent='此浏览器暂时无法启用三维渲染。';const a=document.createElement('a');a.href='../?v=4';a.textContent='打开兼容版本';status.append(document.createElement('br'),a)}
 let list=defaultPhotos.slice(),local=[],cursor=-1,previous=null,incoming=null,fadeStart=0,busy=false,generation=0,paused=false,wait=0,photoMode=false,auroraMode=false,skyReady=false,skyTexture=null;
-const sleighCanvas=document.createElement('canvas');sleighCanvas.width=1024;sleighCanvas.height=256;
+const sleighCanvas=document.createElement('canvas');sleighCanvas.width=2048;sleighCanvas.height=512;
 let sleighReady=false,sleighTex=null;
 function bindUniforms(){
   bg=engine.bgMat.uniforms;
@@ -19,7 +19,13 @@ function bindUniforms(){
   bg.uPhotoAspectB.value=incoming?incoming.aspect:(previous?previous.aspect:1);
   bg.uVideo.value=skyTexture||pixel;
   if(sleighReady){
-    sleighTex=new THREE.CanvasTexture(sleighCanvas);sleighTex.minFilter=THREE.LinearFilter;sleighTex.generateMipmaps=false;
+    if(!sleighTex){
+      sleighTex=new THREE.CanvasTexture(sleighCanvas);
+      sleighTex.minFilter=THREE.LinearMipmapLinearFilter;
+      sleighTex.magFilter=THREE.LinearFilter;
+      sleighTex.generateMipmaps=true;
+      if(engine&&engine.renderer&&engine.renderer.capabilities)sleighTex.anisotropy=Math.min(8,engine.renderer.capabilities.getMaxAnisotropy());
+    }
     bg.uSleigh.value=sleighTex;bg.uSleighReady.value=reduce?0:1;
   }else{
     bg.uSleigh.value=pixel;bg.uSleighReady.value=0;
@@ -29,17 +35,22 @@ function loadSleigh(){
   const im=new Image();
   im.onload=()=>{
     const ctx=sleighCanvas.getContext('2d');
-    ctx.clearRect(0,0,1024,256);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    const nw=im.naturalWidth||320,nh=im.naturalHeight||80,sc=Math.min(1024/nw,256/nh);
+    ctx.clearRect(0,0,2048,512);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    const nw=im.naturalWidth||1200,nh=im.naturalHeight||320,sc=Math.min(2048/nw,512/nh);
     const dw=nw*sc,dh=nh*sc;
-    ctx.drawImage(im,(1024-dw)*0.5,(256-dh)*0.5,dw,dh);
+    ctx.drawImage(im,(2048-dw)*0.5,(512-dh)*0.5,dw,dh);
     sleighReady=true;
-    if(!sleighTex){sleighTex=new THREE.CanvasTexture(sleighCanvas);sleighTex.minFilter=THREE.LinearFilter;sleighTex.generateMipmaps=false;}
-    else sleighTex.needsUpdate=true;
+    if(!sleighTex){
+      sleighTex=new THREE.CanvasTexture(sleighCanvas);
+      sleighTex.minFilter=THREE.LinearMipmapLinearFilter;
+      sleighTex.magFilter=THREE.LinearFilter;
+      sleighTex.generateMipmaps=true;
+      if(engine&&engine.renderer&&engine.renderer.capabilities)sleighTex.anisotropy=Math.min(8,engine.renderer.capabilities.getMaxAnisotropy());
+    }else sleighTex.needsUpdate=true;
     if(bg){bg.uSleigh.value=sleighTex;bg.uSleighReady.value=reduce?0:1;}
   };
   im.onerror=()=>{sleighReady=false;if(bg)bg.uSleighReady.value=0;};
-  im.src='assets/sleigh-v13.svg?v=25';
+  im.src='assets/sleigh-v26.svg?v=26';
 }
 let fawnCtrl=null;
 try{engine=new Engine(canvas);bindUniforms();loadSleigh();if(window.CrystalFawn)fawnCtrl=window.CrystalFawn.attachToEngine(engine,canvas);}catch(e){fail(e);return}

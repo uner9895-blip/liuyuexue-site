@@ -733,7 +733,7 @@
       document.head.appendChild(bStyle);
     }
 
-    const APPEAR_T = 5.75;
+    const APPEAR_T = 5.35;
     const PATH_R = 7.45; // 位于外圈礼盒（r <= 5.45）正前方的开阔星海前景雪原
     const ARC_LIMIT = 0.40;
     let theta = 0.16;
