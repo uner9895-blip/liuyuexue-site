@@ -54,16 +54,26 @@ function loadSleigh(){
 }
 let fawnCtrl=null;
 try{engine=new Engine(canvas);bindUniforms();loadSleigh();if(window.CrystalFawn)fawnCtrl=window.CrystalFawn.attachToEngine(engine,canvas);}catch(e){fail(e);return}
-function info(s){$('count').textContent=s||((cursor+1)+' / '+list.length+' · 每 8 秒切换')}
+function info(s){$('count').textContent=s||((cursor+1)+' / '+list.length+' · 每 2.5 秒切换')}
 function dispose(p){if(p&&p!==incoming&&p!==previous)p.tex.dispose()}
+let nextReady=null,nextUrl='';
+function clearPrefetch(){if(nextReady){if(nextReady!==incoming&&nextReady!==previous)nextReady.tex.dispose();nextReady=null;}nextUrl='';}
 function load(url){return new Promise((resolve,reject)=>{const im=new Image();let done=false;const timer=setTimeout(()=>{done=true;reject(Error('timeout'))},9000);im.crossOrigin='anonymous';im.onload=()=>{if(done)return;done=true;clearTimeout(timer);try{const c=document.createElement('canvas'),ratio=Math.min(1,1440/Math.max(im.naturalWidth,im.naturalHeight));c.width=Math.max(1,Math.round(im.naturalWidth*ratio));c.height=Math.max(1,Math.round(im.naturalHeight*ratio));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;resolve({tex,aspect:c.width/c.height})}catch(e){reject(e)}};im.onerror=()=>{if(done)return;done=true;clearTimeout(timer);reject(Error('load'))};im.src=url})}
+function prefetchNext(token){
+  if(!photoMode||list.length<2)return;
+  const u=list[(cursor+1)%list.length];
+  if(nextUrl===u&&nextReady)return;
+  clearPrefetch();
+  nextUrl=u;
+  load(u).then(p=>{if(token!==generation||!photoMode||nextUrl!==u){p.tex.dispose();return}nextReady=p;}).catch(()=>{if(nextUrl===u)nextUrl='';});
+}
 function settle(){if(!incoming)return;const old=previous;previous=incoming;incoming=null;bg.uPhotoA.value=previous.tex;bg.uPhotoB.value=previous.tex;bg.uPhotoAspectA.value=previous.aspect;bg.uPhotoAspectB.value=previous.aspect;bg.uPhotoMix.value=0;dispose(old);busy=false}
-async function advance(){if(busy||!list.length)return;busy=true;const token=generation;for(let k=0;k<list.length;k++){const i=(cursor+1+k)%list.length;try{const p=await load(list[i]);if(token!==generation){p.tex.dispose();return}cursor=i;incoming=p;fadeStart=performance.now();bg.uPhotoB.value=p.tex;bg.uPhotoAspectB.value=p.aspect;if(!previous){previous=p;bg.uPhotoA.value=p.tex;bg.uPhotoAspectA.value=p.aspect;}info();return}catch(e){if(token!==generation)return}}busy=false;wait=performance.now()+12000;info('照片暂不可用，已保留原画面')}
-function setList(next){auroraMode=false;sky.pause();generation++;if(incoming)settle();busy=false;cursor=-1;list=next.slice();wait=0;photoMode=true;setSkyButtons('photoSky');advance()}
+async function advance(){if(busy||!list.length)return;busy=true;const token=generation;for(let k=0;k<list.length;k++){const i=(cursor+1+k)%list.length,u=list[i];try{let p=null;if(nextReady&&nextUrl===u){p=nextReady;nextReady=null;nextUrl='';}else{p=await load(u);if(token!==generation){p.tex.dispose();return}}cursor=i;incoming=p;fadeStart=performance.now();bg.uPhotoB.value=p.tex;bg.uPhotoAspectB.value=p.aspect;if(!previous){previous=p;bg.uPhotoA.value=p.tex;bg.uPhotoAspectA.value=p.aspect;}info();prefetchNext(token);return}catch(e){if(token!==generation)return}}busy=false;wait=performance.now()+12000;info('照片暂不可用，已保留原画面')}
+function setList(next){auroraMode=false;sky.pause();generation++;clearPrefetch();if(incoming)settle();busy=false;cursor=-1;list=next.slice();wait=0;photoMode=true;setSkyButtons('photoSky');advance()}
 function setSkyButtons(activeId){for(const id of ['liveSky','auroraSky','photoSky']){const b=$(id);if(b)b.setAttribute('aria-pressed',String(id===activeId))}}
 function treeTheme(name){cfg.color=name;cfg.fireworks=true;$('roseTree').setAttribute('aria-pressed',String(name==='rose'));$('iceTree').setAttribute('aria-pressed',String(name==='ice'));document.body.dataset.theme=name}
 $('roseTree').onclick=()=>treeTheme('rose');$('iceTree').onclick=()=>treeTheme('ice');
-function liveSky(){photoMode=false;auroraMode=false;generation++;if(incoming)settle();busy=false;sky.pause();setSkyButtons('liveSky');info('实时星河 · 星云缓慢流动');}
+function liveSky(){photoMode=false;auroraMode=false;generation++;clearPrefetch();if(incoming)settle();busy=false;sky.pause();setSkyButtons('liveSky');info('实时星河 · 星云缓慢流动');}
 function auroraSky(){liveSky();auroraMode=true;setSkyButtons('auroraSky');info(skyReady?'真实极光延时摄影':'正在加载极光，暂显示星河');startSky();}
 $('liveSky').onclick=liveSky;$('auroraSky').onclick=auroraSky;$('photoSky').onclick=()=>{if(!photoMode)setList(local.length?local:defaultPhotos);};
 $('bg').onclick=()=>{try{engine.render(t,cfg)}catch(_){} $('photos').showModal()};$('wish').onclick=()=>$('letter').showModal();document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());$('choose').onclick=()=>$('file').click();
@@ -152,7 +162,7 @@ function openMemory(){
   clearTimeout(suspendTimer);clearTimeout(portalFallbackTimer);clearTimeout(warpDelayTimer);
   if(portalWarp){portalWarp.hidden=false;portalWarp.classList.remove('active');void portalWarp.offsetWidth;portalWarp.classList.add('active');}
   memoryFrame.classList.remove('show');memoryFrame.hidden=false;
-  memoryFrame.src='gallery.html?v=25'+location.hash;
+  memoryFrame.src='gallery.html?v=27'+location.hash;
   portalFallbackTimer=setTimeout(revealMemory,1950);
 }
 function closeMemory(){
@@ -173,6 +183,6 @@ window.addEventListener('message',ev=>{
 });
 window.addEventListener('winter:letter',()=>{if(memoryOpen)closeMemory();hidePortal()});
 
-function frame(now){if(!playing)return;if(window.winterIntroActive||(memoryOpen&&portalShowing)){last=0;requestAnimationFrame(frame);return;}const dt=last?Math.min((now-last)/1000,.08):0;last=now;if(!document.hidden){if(!reduce)t+=dt;else t=Math.max(t,14);if(auto&&now-lastDrag>240)cfg.angle=(cfg.angle+dt*.19)%(Math.PI*2);const warpTarget=(memoryOpen&&!portalShowing&&!reduce)?0.28:0;cfg.warpZoom=reduce?0:U.lerp(cfg.warpZoom,warpTarget,1.-Math.exp(-dt*(memoryOpen?5.5:7.5)));if(incoming){const m=reduce?1:U.smooth(0,1800,now-fadeStart);bg.uPhotoMix.value=m;if(m>=1){settle();wait=now+8000}}const target=(photoMode&&previous)?0.78:0;bg.uPhotoStrength.value=reduce?target:U.lerp(bg.uPhotoStrength.value,target,1.-Math.exp(-dt*2.2));bg.uVideoStrength.value=U.lerp(bg.uVideoStrength.value,(skyReady&&auroraMode&&!photoMode)?0.60:0,1.-Math.exp(-dt*2.2));if(photoMode&&!paused&&!busy&&now>wait&&t>6)advance();if(t>6.0)$('greet').classList.add('show');updatePortal();if(dt>.04){slow+=dt;fast=0}else if(dt<.023){fast+=dt;slow=Math.max(0,slow-dt)}if(slow>1&&q>.6){q=Math.max(.6,q*.8);slow=0;resize()}if(fast>8&&q<1){q=Math.min(1,q*1.1);fast=0;resize()}try{engine.render(t,cfg)}catch(e){fail(e);return}}requestAnimationFrame(frame)}
+function frame(now){if(!playing)return;if(window.winterIntroActive||(memoryOpen&&portalShowing)){last=0;requestAnimationFrame(frame);return;}const dt=last?Math.min((now-last)/1000,.08):0;last=now;if(!document.hidden){if(!reduce)t+=dt;else t=Math.max(t,14);if(auto&&now-lastDrag>240)cfg.angle=(cfg.angle+dt*.19)%(Math.PI*2);const warpTarget=(memoryOpen&&!portalShowing&&!reduce)?0.28:0;cfg.warpZoom=reduce?0:U.lerp(cfg.warpZoom,warpTarget,1.-Math.exp(-dt*(memoryOpen?5.5:7.5)));if(incoming){const m=reduce?1:U.smooth(0,650,now-fadeStart);bg.uPhotoMix.value=m;if(m>=1){settle();wait=now+1850}}const target=(photoMode&&previous)?0.78:0;bg.uPhotoStrength.value=reduce?target:U.lerp(bg.uPhotoStrength.value,target,1.-Math.exp(-dt*2.2));bg.uVideoStrength.value=U.lerp(bg.uVideoStrength.value,(skyReady&&auroraMode&&!photoMode)?0.60:0,1.-Math.exp(-dt*2.2));if(photoMode&&!paused&&!busy&&now>wait&&t>6)advance();if(t>6.0)$('greet').classList.add('show');updatePortal();if(dt>.04){slow+=dt;fast=0}else if(dt<.023){fast+=dt;slow=Math.max(0,slow-dt)}if(slow>1&&q>.6){q=Math.max(.6,q*.8);slow=0;resize()}if(fast>8&&q<1){q=Math.min(1,q*1.1);fast=0;resize()}try{engine.render(t,cfg)}catch(e){fail(e);return}}requestAnimationFrame(frame)}
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){audio.pause();sky.pause()}else if(auroraMode&&!window.winterIntroActive&&!memoryOpen)startSky()});setSkyButtons('liveSky');info('实时星河 · 默认背景');requestAnimationFrame(frame);
 })();

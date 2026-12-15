@@ -664,7 +664,7 @@ function galleryParams(){
     yawAmt:portrait?0.24:0.36,
     scaleCard:portrait?0.60:1.0,
     focusOffset:portrait?0.10:1.6,
-    riseZ:portrait?-5.8:-5.2,
+    riseZ:portrait?-4.68:-4.38,
     riseX:portrait?0.16:0.42,
   };
 }
@@ -809,7 +809,7 @@ function updateScene(dt){
     const targetY=(ud.h*sc)*0.5+0.44+0.04*Math.sin(age*0.85+i*1.7);
     const targetYaw=slot*-gp.yawAmt;
 
-    let x=targetX,y=targetY,z=targetZ,yaw=targetYaw,alpha=1,emerging=false,wakeAge=-1,wakeX=targetX,wakeZ=targetZ;
+    let x=targetX,y=targetY,z=targetZ,yaw=targetYaw,alpha=1,emerging=false,wakeAge=-1,wakeX=targetX,wakeZ=targetZ,heroScale=1;
 
     if(mode==='rise'){
       const local=phase-i*RISE_INTERVAL;
@@ -817,12 +817,13 @@ function updateScene(dt){
       ud.born=true;
       const u=smooth(0,1.65,local);
       const move=smooth(1.80,3.20,local);
-      // 破水照片前后左右错落分布，展现层次景深而不并排死板贴脸
-      const nearX=slot*(gp.portrait?0.54:1.08), nearZ=gp.riseZ-(i%3)*0.92;
+      // 每张破水展示主角均稳居第 1 张画廊位置（z=-7.2）之前的专属前景舞台，彻底消除第 3/9 张遮挡穿模
+      const nearX=slot*(gp.portrait?0.34:0.88), nearZ=gp.riseZ-(i%3)*0.40;
+      heroScale=1.0+0.06*(1.0-move)*u;
       x=mix(nearX,targetX,move);
       z=mix(nearZ,targetZ,move);
       y=mix(-(ud.h*sc)*0.52-0.15, targetY, u);
-      yaw=mix(slot*-0.10,targetYaw,move);
+      yaw=mix(slot*-0.06,targetYaw,move);
       alpha=smooth(0,0.38,local);
       emerging=u<0.99;
       wakeAge=local;wakeX=nearX;wakeZ=nearZ;
@@ -855,7 +856,7 @@ function updateScene(dt){
     grp.visible=true;
     grp.position.set(x,y,z);
     grp.rotation.y=yaw;
-    grp.scale.setScalar(sc);
+    grp.scale.setScalar(sc*heroScale);
     for(const m of ud.mats)m.opacity=alpha;
     if(ud.rimMats){
       const focusBoost=mode==='gallery'?smooth(1.0,0.0,Math.abs(i-focus)):0.35;

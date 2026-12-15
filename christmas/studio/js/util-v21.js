@@ -27,12 +27,12 @@
   U.easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
   U.hex = h => { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
 
-  // V24 宝石级深邃调色板：饱满深邃宝石暗部 + 通透高光，消除灰白噪点感
+  // V27 高定深邃珠宝调色板：午夜皇家蓝宝/勃艮第玫瑰红底 × 剔透高亮外梢 × 暖金对比
   U.PALETTES = {
     green:    { name: '经典绿',   dot: '#3fcf86', base: '#0a442d', light: '#7fe6b5', ribbon: '#ffc76a' },
-    ice:      { name: '冰蓝',     dot: '#8fd3ff', base: '#0a3164', light: '#bcebff', ribbon: '#98e0ff' },
+    ice:      { name: '冰蓝',     dot: '#4ab8ff', base: '#041842', light: '#4ab8ff', ribbon: '#7bd2ff' },
     sakura:   { name: '樱花粉',   dot: '#f4a6c8', base: '#7f3354', light: '#ffcce2', ribbon: '#ff9fca' },
-    rose:     { name: '星钻玫瑰', dot: '#ffd4e7', base: '#54143e', light: '#ffcce8', ribbon: '#ff98cf' },
+    rose:     { name: '星钻玫瑰', dot: '#ff9ece', base: '#4c0b34', light: '#ff8ec8', ribbon: '#ffb7dc' },
     champagne:{ name: '香槟金',   dot: '#f6cf6a', base: '#6e5222', light: '#f4db9e', ribbon: '#ffd27a' },
     mint:     { name: '薄荷绿',   dot: '#7ee6c4', base: '#155c4d', light: '#93f0d2', ribbon: '#86f0cd' },
     lavender: { name: '薰衣草紫', dot: '#b9a2f5', base: '#44357e', light: '#d0c2ff', ribbon: '#b9a0ff' },

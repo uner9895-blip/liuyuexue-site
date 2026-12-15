@@ -104,12 +104,8 @@
           fan(st[0], st[1], st[2], ex, ey, ez, 0.26 + 0.08 * rng(), true);
         }
       }
-      // 珍珠星光链仅优雅垂挂在中上部清晰 6 层大裙摆（l=4,6,8,10,12,14），远离底部礼盒区
-      if (isMajor && l >= 4 && l <= 14) {
-        tips.sort((p, q) => p[0] - q[0]);
-        tierAnchors.push({ y0, R, tips });
-      }
     }
+    // 清理：V27 已彻底去除垂挂珠链“项链”，仅保留纯净枝梢与闪烁星芒
     fan(0, H * 0.89, 0, 0, H * 0.99, 0, 0.16, false);
     const n = pos.length / 3;
     const P = new Float32Array(pos), Rr = new Float32Array(rnd), I = new Float32Array(info);
@@ -129,57 +125,14 @@
       cInfo.push(0.5, 0);
     }
     const core = geo({ position: [new Float32Array(cPos), 3], aRnd: [new Float32Array(cRnd), 4], aInfo: [new Float32Array(cInfo), 2] });
-    return { solid, mist, core, count: n, tierAnchors, glints };
+    return { solid, mist, core, count: n, glints };
   }
 
-  // ---------- 皇家垂挂暖金珍珠星光链 + 冰晶泪滴吊坠（外置贴合裙边外空气层不被树叶遮挡） ----------
-  function buildGarlands(tierAnchors) {
-    const rng = U.mulberry32(8825);
-    const pos = [], rnd = [], uu = [], drop = [];
-    for (const tier of tierAnchors) {
-      const tips = tier.tips;
-      const m = tips.length;
-      if (m < 4) continue;
-      for (let i = 0; i < m; i++) {
-        const A = tips[i], B = tips[(i + 1) % m];
-        const segN = 16;
-        const sag = 0.28 + 0.16 * (tier.R / R0);
-        for (let k = 0; k <= segN; k++) {
-          const s = k / segN;
-          let bx = U.lerp(A[1], B[1], s), by = U.lerp(A[2], B[2], s), bz = U.lerp(A[3], B[3], s);
-          const rad = Math.hypot(bx, bz) || 1;
-          const targetR = Math.max(rad * 1.12, tier.R * 1.14 + 0.16);
-          const scaleR = targetR / rad;
-          bx *= scaleR; bz *= scaleR;
-          by -= Math.sin(s * Math.PI) * sag;
-          pos.push(bx, by, bz);
-          rnd.push(rng(), rng(), rng(), rng());
-          uu.push(U.clamp(by / H, 0, 1));
-          drop.push(0);
-          if (k === Math.floor(segN / 2)) {
-            for (let d = 1; d <= 3; d++) {
-              pos.push(bx * 1.01, by - d * 0.105, bz * 1.01);
-              rnd.push(rng(), rng(), rng(), 1.05 - d * 0.22);
-              uu.push(U.clamp(by / H, 0, 1));
-              drop.push(1);
-            }
-          }
-        }
-      }
-    }
-    return geo({
-      position: [new Float32Array(pos), 3],
-      aRnd: [new Float32Array(rnd), 4],
-      aU: [new Float32Array(uu), 1],
-      aDrop: [new Float32Array(drop), 1],
-    });
-  }
-
-  // ---------- 十字拉丝星芒闪钻层 ----------
+  // ---------- 十字拉丝星芒闪钻层（升级 320 颗，已彻底移除垂挂项链 buildGarlands） ----------
   function buildGlints(rawGlints) {
     const rng = U.mulberry32(9912);
     const pos = [], rnd = [], birth = [];
-    const targetN = Math.min(280, rawGlints.length);
+    const targetN = Math.min(320, rawGlints.length);
     for (let i = 0; i < targetN; i++) {
       const idx = Math.floor((i / targetN) * rawGlints.length);
       const g = rawGlints[idx];
@@ -230,27 +183,27 @@
     return geo({ position: [new Float32Array(pos), 3], aRnd: [new Float32Array(rnd), 4], aU: [new Float32Array(uu), 1], aKind: [new Float32Array(kind), 1] });
   }
 
-  // ---------- 灯串 ----------
+  // ---------- V27 满树 24K 暖香槟金 & 珍珠白钻星火灯海（320 颗黄金螺旋漫布 + 48 颗裙边暖灯） ----------
   function buildBulbs() {
     const rng = U.mulberry32(99);
     const pos = [], rnd = [], uu = [], col = [];
-    const pal = [[1.0, 0.80, 0.48], [1.0, 0.70, 0.36], [1.0, 0.88, 0.66]];
-    const N = 120, turns = 4.0;
+    const pal = [[1.0, 0.80, 0.44], [1.0, 0.68, 0.32], [1.0, 0.91, 0.72], [1.0, 0.84, 0.54]];
+    const N = 320;
     for (let i = 0; i < N; i++) {
       const u = i / (N - 1);
-      const y = 0.7 + u * (H * 0.88 - 0.7);
-      const r = Rs(y) * 1.15 + 0.10;
-      const a = u * turns * Math.PI * 2 + Math.PI + 0.6;
+      const y = 0.65 + (1 - Math.sqrt(1 - u * 0.94)) * (H * 0.90 - 0.65);
+      const r = Rs(y) * (0.98 + 0.16 * rng()) + 0.08;
+      const a = i * 2.39996 + rng() * 0.35;
       pos.push(Math.cos(a) * r, y, Math.sin(a) * r);
-      rnd.push(rng(), rng(), rng(), rng()); uu.push(0.15 + u * 0.85);
+      rnd.push(rng(), rng(), rng(), rng()); uu.push(0.10 + u * 0.90);
       col.push(...pal[Math.floor(rng() * pal.length)]);
     }
-    const NB = 44;
+    const NB = 48;
     for (let i = 0; i < NB; i++) {
       const a = i / NB * Math.PI * 2;
-      const r = Rs(0.4) * 1.0;
-      pos.push(Math.cos(a) * r, 0.52 + Math.sin(a * 3) * 0.04, Math.sin(a) * r);
-      rnd.push(rng(), rng(), rng(), rng()); uu.push(i / NB * 0.15);
+      const r = Rs(0.4) * 1.02;
+      pos.push(Math.cos(a) * r, 0.50 + Math.sin(a * 4) * 0.05, Math.sin(a) * r);
+      rnd.push(rng(), rng(), rng(), rng()); uu.push(i / NB * 0.12);
       col.push(...pal[i % pal.length]);
     }
     return geo({ position: [new Float32Array(pos), 3], aRnd: [new Float32Array(rnd), 4], aU: [new Float32Array(uu), 1], aCol: [new Float32Array(col), 3] });
@@ -471,67 +424,88 @@
     };
   }
 
-  // ---------- 树下 18 个礼物盒（返回几何体与地面接触阴影坐标数组） ----------
+  // ---------- V27 礼盒布局元数据（保留精确 18 礼盒地面阴影与高定配色，供 Blender 3D 礼盒 & 阴影同步） ----------
   function buildGifts() {
     const rng = U.mulberry32(2412);
-    const pos = [], nrm = [], col = [], rnd = [], birth = [];
+    // 高定丝绸礼盒色系（盒体色, 24K金/珍珠白/酒红缎带色）
     const palettes = [
-      [[.67, .12, .22], [.98, .82, .51]], [[.24, .44, .66], [.91, .97, 1]],
-      [[.83, .80, .73], [.55, .19, .28]], [[.80, .61, .31], [1, .92, .73]],
-      [[.11, .38, .33], [.91, .80, .54]], [[.42, .37, .59], [.93, .89, 1]]
+      ['#4f0818', '#d4a64a'], // 勃艮第酒红丝绒 × 24K 金
+      ['#0a1e47', '#d4a64a'], // 午夜皇家蓝丝绸 × 24K 金
+      ['#092e28', '#d6aa50'], // 深祖母绿丝绒 × 香槟金
+      ['#8a6523', '#ede0c4'], // 古董香槟金 × 象牙珍珠
+      ['#b8ad9c', '#6b0b1f'], // 高级暖象牙丝绸 × 酒红丝绒
+      ['#2c123d', '#d4a64a'], // 深紫罗兰天鹅绒 × 24K 金
     ];
-    const smallScreen = matchMedia('(pointer:coarse)').matches || innerWidth < 700;
     const boxes = [];
     for (let ring = 0; ring < 2; ring++) {
       const count = ring === 0 ? 12 : 6;
       for (let j = 0; j < count; j++) {
-        const a = (j + (ring ? .5 : 0)) * Math.PI * 2 / count + (rng() - .5) * .10;
+        let a = (j + (ring ? .5 : 0)) * Math.PI * 2 / count + (rng() - .5) * .10;
+        const frontDiff = Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2));
+        if (Math.abs(frontDiff) < 0.22) a += (frontDiff >= 0 ? 0.24 : -0.24);
         const r = (ring === 0 ? 5.02 : 4.05) + rng() * .30;
         const size = (ring === 0 ? .92 : .76) + rng() * .30;
-        const [c, rb] = palettes[(j + ring * 3) % palettes.length];
-        boxes.push({ a, r, w: size, h: size * (.54 + rng() * .32), d: size * (.76 + rng() * .22), c, rb });
+        const [cHex, rbHex] = palettes[(j + ring * 3) % palettes.length];
+        boxes.push({
+          a, r,
+          w: size, h: size * (.54 + rng() * .32), d: size * (.76 + rng() * .22),
+          yaw: rng() * Math.PI,
+          birth: T.orn1 + 0.1 + boxes.length * 0.085,
+          c: U.hex(cHex), rb: U.hex(rbHex),
+        });
       }
     }
     const shadowVectors = [];
     const shadowColors = [];
-    boxes.forEach((bx, bi) => {
+    boxes.forEach(bx => {
       const cxw = Math.cos(bx.a) * bx.r, czw = Math.sin(bx.a) * bx.r;
-      // 注意地面 plane 旋转了 -PI/2 around X，所以 plane 的局部 (x, y) 对应世界的 (x, -z)
       shadowVectors.push(new THREE.Vector4(cxw, -czw, Math.max(bx.w, bx.d) * 0.72, 1.0));
       shadowColors.push(new THREE.Vector3(bx.c[0], bx.c[1], bx.c[2]));
-      const yaw = rng() * Math.PI;
-      const cy = Math.cos(yaw), sy = Math.sin(yaw);
-      const tb = T.orn1 + 0.1 + bi * 0.085;
-      const put = (lx, ly, lz, n, c) => {
-        pos.push(cxw + cy * lx - sy * lz, ly, czw + sy * lx + cy * lz);
-        nrm.push(cy * n[0] - sy * n[2], n[1], sy * n[0] + cy * n[2]);
-        const v = 0.85 + 0.3 * rng();
-        col.push(c[0] * v, c[1] * v, c[2] * v); rnd.push(rng(), rng(), rng(), rng()); birth.push(tb);
-      };
-      const hw = bx.w / 2, hd = bx.d / 2, h = bx.h;
-      const band = 0.06;
-      const isRibbon = (u, v) => Math.abs(u) < band || Math.abs(v) < band;
-      const dens = smallScreen ? 1300 : 1950;
-      const face = (nfn, area, sample) => { const n = Math.round(area * dens); for (let i = 0; i < n; i++) sample(nfn); };
-      face([0, 1, 0], bx.w * bx.d, n => { const x = (rng() - .5) * bx.w, z = (rng() - .5) * bx.d; put(x, h, z, n, isRibbon(x, z) ? bx.rb : bx.c); });
-      face([0, 0, 1], bx.w * h, n => { const x = (rng() - .5) * bx.w, y = rng() * h; put(x, y, hd, n, Math.abs(x) < band ? bx.rb : bx.c); });
-      face([0, 0, -1], bx.w * h, n => { const x = (rng() - .5) * bx.w, y = rng() * h; put(x, y, -hd, n, Math.abs(x) < band ? bx.rb : bx.c); });
-      face([1, 0, 0], bx.d * h, n => { const z = (rng() - .5) * bx.d, y = rng() * h; put(hw, y, z, n, Math.abs(z) < band ? bx.rb : bx.c); });
-      face([-1, 0, 0], bx.d * h, n => { const z = (rng() - .5) * bx.d, y = rng() * h; put(-hw, y, z, n, Math.abs(z) < band ? bx.rb : bx.c); });
-      for (const side of [-1, 1]) {
-        for (let i = 0; i < (smallScreen ? 230 : 350); i++) {
-          const t = rng() * Math.PI * 2, s = 0.14 + 0.03 * rng();
-          const lx = side * (0.05 + s * (1 + Math.cos(t)) * 0.55), ly = h + 0.02 + s * Math.sin(t) * 0.6 + s * 0.55;
-          put(lx, ly, (rng() - .5) * 0.06, [side * 0.3, 0.9, 0.3], bx.rb);
-        }
-      }
-      for (let i = 0; i < 60; i++) put((rng() - .5) * 0.08, h + 0.04 + rng() * 0.06, (rng() - .5) * 0.08, [0, 1, 0], bx.rb);
     });
-    return {
-      geometry: geo({ position: [new Float32Array(pos), 3], aNorm: [new Float32Array(nrm), 3], aCol: [new Float32Array(col), 3], aRnd: [new Float32Array(rnd), 4], aBirth: [new Float32Array(birth), 1] }),
-      shadowVectors,
-      shadowColors,
-    };
+    return { boxes, shadowVectors, shadowColors };
+  }
+
+  // ---------- 程序化星夜金灯反射环境贴图（PMREM） ----------
+  function buildCoutureEnvMap(renderer) {
+    if (!THREE.PMREMGenerator) return null;
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      const disposables = [];
+      const addPanel = (col, x, y, z, sx, sy) => {
+        const g = new THREE.PlaneGeometry(sx, sy);
+        const m = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide });
+        const mesh = new THREE.Mesh(g, m);
+        mesh.position.set(x, y, z);
+        mesh.lookAt(0, 3, 0);
+        envScene.add(mesh);
+        disposables.push(g, m);
+      };
+      // 深邃宝蓝夜空穹顶衬底
+      const domeG = new THREE.SphereGeometry(40, 16, 12);
+      const domeM = new THREE.MeshBasicMaterial({ color: 0x0a1736, side: THREE.BackSide });
+      envScene.add(new THREE.Mesh(domeG, domeM));
+      disposables.push(domeG, domeM);
+      // 柔和月光冷蓝高光灯条
+      addPanel(0xbbe4ff, -10, 14, 12, 8, 6);
+      addPanel(0x88c8ff, 12, 12, -10, 9, 5);
+      addPanel(0xfff5e4, 0, 18, 6, 12, 4);
+      // 四周高对比 24K 暖香槟金高光灯板（让金属与宝石球切面炸出璀璨奢华反光）
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        const rr = 14;
+        const yy = k % 2 === 0 ? 5.5 : 2.2;
+        const col = k % 3 === 0 ? 0xffdf96 : (k % 3 === 1 ? 0xffecc2 : 0xa6ddff);
+        addPanel(col, Math.cos(a) * rr, yy, Math.sin(a) * rr, 2.8, 3.6);
+      }
+      const rt = pmrem.fromScene(envScene, 0.04);
+      disposables.forEach(d => d.dispose());
+      pmrem.dispose();
+      return rt.texture;
+    } catch (e) {
+      console.warn('PMREM env skipped:', e);
+      return null;
+    }
   }
 
   // =========================== 引擎 ===========================
@@ -593,28 +567,15 @@
       mist.renderOrder = 10; mist.frustumCulled = false;
       this.treeGroup.add(mist);
 
-      // 挂饰
+      // 挂饰（V27 使用 Blender 实雕 3D 珠宝体取代旧粒子球；保留精致 3D 星晶雪花点缀）
       const orn = buildOrnaments();
-      const balls = new THREE.Points(orn.balls, new THREE.ShaderMaterial({
-        vertexShader: S.ballVert, fragmentShader: S.treeFragSolid, uniforms: { uTime, uPx },
-        depthWrite: true, depthTest: true, transparent: true, blending: THREE.NormalBlending,
-      }));
-      balls.renderOrder = 2; balls.frustumCulled = false;
-      this.treeGroup.add(balls); this.ornBalls = balls;
       const flakes = new THREE.Points(orn.flakes, pointsMat(S.flakeVert, S.glowFrag, { uTime, uPx }));
       flakes.renderOrder = 12; flakes.frustumCulled = false;
       this.treeGroup.add(flakes); this.ornFlakes = flakes;
 
-      // 礼物盒
+      // 礼物盒布局数据 + 地面接触阴影平面（NormalBlending）
       const giftData = buildGifts();
-      const gifts = new THREE.Points(giftData.geometry, new THREE.ShaderMaterial({
-        vertexShader: S.giftVert, fragmentShader: S.treeFragSolid, uniforms: { uTime, uPx },
-        depthWrite: true, depthTest: true, transparent: true, blending: THREE.NormalBlending,
-      }));
-      gifts.renderOrder = 3; gifts.frustumCulled = false;
-      sc.add(gifts); this.giftParticles = gifts;
-
-      // 地面接触阴影平面（NormalBlending）
+      this._giftBoxes = giftData.boxes;
       this.shadowU = {
         uBoxes: { value: giftData.shadowVectors },
         uTime,
@@ -628,21 +589,19 @@
       shadowMesh.rotation.x = -Math.PI / 2; shadowMesh.position.y = 0.008; shadowMesh.renderOrder = 0;
       sc.add(shadowMesh);
 
-      // 彩带与珍珠星光链、十字星芒闪钻
+      // V27 双螺旋丝绸流光彩带 + 320 颗星芒闪钻（已彻底去除垂挂项链）
       this.ribbonU = { uTime, uPx, uHead: { value: 0 }, uMix: { value: 0 }, uH: { value: H }, uDur: { value: T.ribbon1 - T.ribbon0 }, uColA: colU(), uColB: colU(), uRose: { value: 0 } };
       const ribbon = new THREE.Points(buildRibbon(), pointsMat(S.ribbonVert, S.glowFrag, this.ribbonU));
       ribbon.renderOrder = 11; ribbon.frustumCulled = false;
       this.treeGroup.add(ribbon);
 
-      this.garlandU = { uTime, uPx, uT0: { value: T.garland0 }, uT1: { value: T.garland1 }, uRose: { value: 0 } };
-      const garlands = new THREE.Points(buildGarlands(tree.tierAnchors), pointsMat(S.garlandVert, S.glowFrag, this.garlandU));
-      garlands.renderOrder = 12; garlands.frustumCulled = false;
-      this.treeGroup.add(garlands); this.garlandParticles = garlands;
-
       this.glintU = { uTime, uPx, uRose: { value: 0 } };
       const glints = new THREE.Points(buildGlints(tree.glints), pointsMat(S.glintVert, S.glintFrag, this.glintU));
       glints.renderOrder = 15; glints.frustumCulled = false;
       this.treeGroup.add(glints); this.glintParticles = glints;
+
+      // Blender 真 3D 高定珠宝与丝绸礼盒系统 + PMREM 镜面环境光
+      this._buildCouture3D();
 
       // 灯串
       const bulbs = new THREE.Points(buildBulbs(), pointsMat(S.bulbVert, S.glowFrag, { uTime, uPx, uT0: { value: T.bulbs0 }, uT1: { value: T.bulbs1 } }));
@@ -728,6 +687,332 @@
       sc.add(cometPts); this.cometPts = cometPts;
     }
 
+    _buildCouture3D() {
+      const sc = this.scene;
+      // 烘焙星夜金灯环境反射贴图 + 高定柔光补光（不干扰粒子着色器）
+      const envTex = buildCoutureEnvMap(this.renderer);
+      if (envTex) sc.environment = envTex;
+      if (!sc.userData.coutureLightsAdded) {
+        sc.userData.coutureLightsAdded = true;
+        const topWarm = new THREE.PointLight(0xffd792, 0.62, 24, 1.4);
+        topWarm.position.set(-2.5, 6.8, 7.2);
+        sc.add(topWarm);
+        const lowWarm = new THREE.PointLight(0xffcb7a, 0.38, 18, 1.5);
+        lowWarm.position.set(2.2, 2.0, 6.2);
+        sc.add(lowWarm);
+      }
+      this._couture = null;
+      this._coutureRose = null;
+      this._coutureAnimDone = false;
+      if (!THREE.GLTFLoader) return;
+
+      new THREE.GLTFLoader().load('assets/couture-ornaments-v27.glb?v=27', gltf => {
+        const meshes = {};
+        gltf.scene.traverse(obj => {
+          if (obj.isMesh && obj.geometry) {
+            meshes[obj.name] = obj.geometry;
+            // 也兼容 Blender 自动附加后缀的命名（如 BowRibbon.001）
+            const clean = obj.name.replace(/\.\d+$/, '');
+            if (!meshes[clean]) meshes[clean] = obj.geometry;
+          }
+        });
+        if (!meshes.BaubleBody || !meshes.BowRibbon || !meshes.GiftBoxBase) {
+          console.warn('Couture GLB missing expected meshes:', Object.keys(meshes));
+          return;
+        }
+
+        const rng = U.mulberry32(271225);
+        const dummy = new THREE.Object3D();
+        const placedOrns = [];
+        const tooClose = (p, minDist) => placedOrns.some(q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < minDist);
+
+        // 1. 22 个巴黎高定立体双层丝绒大蝴蝶结 + 中央镶钻金扣（4 层黄金环错落外向排列）
+        const bowData = [];
+        const bowTiers = [
+          { y: 1.85, n: 7, sc: 0.42 },
+          { y: 3.65, n: 6, sc: 0.37 },
+          { y: 5.50, n: 5, sc: 0.32 },
+          { y: 7.30, n: 4, sc: 0.27 },
+        ];
+        bowTiers.forEach((tier, ti) => {
+          for (let k = 0; k < tier.n; k++) {
+            const a = ((k + ti * 0.5) / tier.n) * Math.PI * 2 + (rng() - 0.5) * 0.16;
+            const y = tier.y + (rng() - 0.5) * 0.26;
+            const r = Rs(y) * 1.07 + 0.10;
+            const x = Math.cos(a) * r, z = Math.sin(a) * r;
+            placedOrns.push([x, y, z]);
+            bowData.push({
+              x, y, z, a,
+              scale: tier.sc * (0.94 + 0.12 * rng()),
+              tilt: (rng() - 0.5) * 0.10,
+              birth: T.orn0 + 0.20 + (1 - y / H) * 0.85 + rng() * 0.25,
+              idx: bowData.length,
+            });
+          }
+        });
+
+        // 2. 112 颗 3D 镜面吹制玻璃珠宝球 + 金冠帽
+        const baubleData = [];
+        let tries = 0;
+        while (baubleData.length < 112 && tries < 18000) {
+          tries++;
+          const u = rng();
+          const y = 0.88 + (1 - Math.sqrt(1 - u * 0.94)) * (H * 0.88 - 0.88);
+          const a = rng() * Math.PI * 2;
+          const r = Rs(y) * 1.02 + 0.08;
+          const p = [Math.cos(a) * r, y, Math.sin(a) * r];
+          if (tooClose(p, 0.62)) continue;
+          placedOrns.push(p);
+          const sc = (y < 3.8 ? (0.23 + 0.07 * rng()) : (y < 6.8 ? (0.18 + 0.06 * rng()) : (0.13 + 0.05 * rng())));
+          baubleData.push({
+            x: p[0], y: p[1], z: p[2],
+            yaw: a + rng() * Math.PI,
+            tiltX: (rng() - 0.5) * 0.14,
+            scale: sc,
+            birth: T.orn0 + (1 - y / H) * 1.05 + rng() * 0.35,
+            idx: baubleData.length,
+          });
+        }
+
+        // 3. 34 颗多切面钻石球 + 金挂帽
+        const diamondData = [];
+        tries = 0;
+        while (diamondData.length < 34 && tries < 9000) {
+          tries++;
+          const u = rng();
+          const y = 1.15 + (1 - Math.sqrt(1 - u * 0.90)) * (H * 0.86 - 1.15);
+          const a = rng() * Math.PI * 2;
+          const r = Rs(y) * 1.03 + 0.08;
+          const p = [Math.cos(a) * r, y, Math.sin(a) * r];
+          if (tooClose(p, 0.54)) continue;
+          placedOrns.push(p);
+          const sc = (0.15 + 0.06 * rng()) * (1.0 - 0.25 * (y / H));
+          diamondData.push({
+            x: p[0], y: p[1], z: p[2],
+            yaw: rng() * Math.PI * 2,
+            scale: sc,
+            birth: T.orn0 + 0.15 + rng() * 1.15,
+            idx: diamondData.length,
+          });
+        }
+
+        // 4. 36 根螺旋切面水晶冰棱挂坠
+        const icicleData = [];
+        for (let i = 0; i < 36; i++) {
+          const y = 1.25 + (i / 35) * (H * 0.78 - 1.25);
+          const a = i * 2.39996 + 0.42;
+          const r = Rs(y) * 1.10 + 0.14;
+          icicleData.push({
+            x: Math.cos(a) * r, y, z: Math.sin(a) * r,
+            yaw: a,
+            scale: 0.22 + 0.09 * (1 - y / H),
+            birth: T.orn0 + 0.35 + rng() * 0.95,
+          });
+        }
+
+        // 5. 28 枚 24K 鎏金八芒太阳星徽章
+        const starburstData = [];
+        for (let i = 0; i < 28; i++) {
+          const y = 1.45 + (i / 27) * (H * 0.84 - 1.45);
+          const a = i * 2.39996 + 1.55;
+          const r = Rs(y) * 1.08 + 0.12;
+          starburstData.push({
+            x: Math.cos(a) * r, y, z: Math.sin(a) * r,
+            a,
+            scale: 0.18 + 0.06 * (1 - y / H),
+            birth: T.orn0 + 0.25 + rng() * 1.0,
+          });
+        }
+
+        // 创建材质与 InstancedMesh（压稳反光杜绝过曝炸白）
+        const matGlass = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.72, roughness: 0.15, envMapIntensity: 1.25 });
+        const matCap = new THREE.MeshStandardMaterial({ color: 0xdfb150, metalness: 0.94, roughness: 0.18, envMapIntensity: 1.35 });
+        const matDiamond = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.88, roughness: 0.10, envMapIntensity: 1.45, flatShading: true });
+        const matBow = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.14, roughness: 0.44, envMapIntensity: 0.72 });
+        const matBowGem = new THREE.MeshStandardMaterial({ color: 0xe6bc5c, metalness: 0.94, roughness: 0.14, envMapIntensity: 1.35 });
+        const matIcicle = new THREE.MeshStandardMaterial({ color: 0xd2f0ff, metalness: 0.30, roughness: 0.08, envMapIntensity: 1.45, transparent: true, opacity: 0.86, flatShading: true });
+        const matStarGold = new THREE.MeshStandardMaterial({ color: 0xe5bc5a, metalness: 0.95, roughness: 0.16, envMapIntensity: 1.45, flatShading: true });
+        const matGiftBase = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.12, roughness: 0.42, envMapIntensity: 0.65 });
+        const matGiftRib = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.80, roughness: 0.24, envMapIntensity: 1.15 });
+
+        const mkInst = (geom, mat, count, order) => {
+          const im = new THREE.InstancedMesh(geom, mat, count);
+          im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          im.frustumCulled = false;
+          im.renderOrder = order;
+          return im;
+        };
+
+        const baubleBodyInst = mkInst(meshes.BaubleBody, matGlass, baubleData.length, 6);
+        const baubleCapInst = mkInst(meshes.BaubleCap, matCap, baubleData.length, 6);
+        const diamondBodyInst = mkInst(meshes.DiamondOrbBody, matDiamond, diamondData.length, 6);
+        const diamondCapInst = mkInst(meshes.BaubleCap, matCap, diamondData.length, 6);
+        const bowRibbonInst = mkInst(meshes.BowRibbon, matBow, bowData.length, 7);
+        const bowGemInst = mkInst(meshes.BowGem, matBowGem, bowData.length, 7);
+        const icicleBodyInst = mkInst(meshes.IcicleCrystal, matIcicle, icicleData.length, 8);
+        const icicleCapInst = mkInst(meshes.IcicleCap, matCap, icicleData.length, 8);
+        const starburstInst = mkInst(meshes.GoldStarburst, matStarGold, starburstData.length, 7);
+
+        [baubleBodyInst, baubleCapInst, diamondBodyInst, diamondCapInst, bowRibbonInst, bowGemInst, icicleBodyInst, icicleCapInst, starburstInst]
+          .forEach(im => this.treeGroup.add(im));
+
+        const boxes = this._giftBoxes || [];
+        const giftBaseInst = mkInst(meshes.GiftBoxBase, matGiftBase, Math.max(1, boxes.length), 5);
+        const giftRibbonInst = mkInst(meshes.GiftBoxRibbon, matGiftRib, Math.max(1, boxes.length), 5);
+        const tmpC = new THREE.Color();
+        boxes.forEach((bx, idx) => {
+          giftBaseInst.setColorAt(idx, tmpC.setRGB(bx.c[0], bx.c[1], bx.c[2]));
+          giftRibbonInst.setColorAt(idx, tmpC.setRGB(bx.rb[0], bx.rb[1], bx.rb[2]));
+        });
+        if (giftBaseInst.instanceColor) giftBaseInst.instanceColor.needsUpdate = true;
+        if (giftRibbonInst.instanceColor) giftRibbonInst.instanceColor.needsUpdate = true;
+        sc.add(giftBaseInst);
+        sc.add(giftRibbonInst);
+
+        // 3D 实体皇冠顶星 & 3D 玫瑰立体圣心（稳坐于粒子星芒核心）
+        const crownStarMesh = meshes.CrownTopStar
+          ? new THREE.Mesh(meshes.CrownTopStar, new THREE.MeshStandardMaterial({
+            color: 0xffd97d, metalness: 0.96, roughness: 0.11, envMapIntensity: 2.5, flatShading: true, emissive: 0x452d08, emissiveIntensity: 0.45,
+          })) : null;
+        if (crownStarMesh) { crownStarMesh.renderOrder = 14; crownStarMesh.scale.setScalar(0.86); this.starGroup.add(crownStarMesh); }
+
+        const crownHeartMesh = meshes.CrownTopHeart
+          ? new THREE.Mesh(meshes.CrownTopHeart, new THREE.MeshStandardMaterial({
+            color: 0xf46a9c, metalness: 0.85, roughness: 0.12, envMapIntensity: 2.4, flatShading: true, emissive: 0x4a0b22, emissiveIntensity: 0.45,
+          })) : null;
+        if (crownHeartMesh) { crownHeartMesh.renderOrder = 14; crownHeartMesh.scale.setScalar(0.86); crownHeartMesh.visible = false; this.starGroup.add(crownHeartMesh); }
+
+        this._couture = {
+          dummy, tmpC, boxes,
+          baubleData, diamondData, bowData, icicleData, starburstData,
+          baubleBodyInst, baubleCapInst, diamondBodyInst, diamondCapInst,
+          bowRibbonInst, bowGemInst, icicleBodyInst, icicleCapInst, starburstInst,
+          giftBaseInst, giftRibbonInst,
+          matIcicle, crownStarMesh, crownHeartMesh,
+        };
+        this._applyCouturePalette(false);
+        this._updateCouture(this.uTime.value || 0, false, true);
+      }, undefined, e => console.warn('Couture GLB load failed:', e));
+    }
+
+    _applyCouturePalette(rose) {
+      const c = this._couture;
+      if (!c) return;
+      if (this._coutureRose === rose) return;
+      this._coutureRose = rose;
+      const tmp = c.tmpC;
+
+      const baubleHexIce = ['#c49434', '#6e071a', '#0c3a85', '#a8ccf2', '#9c7120', '#580614'];
+      const baubleHexRose = ['#c99142', '#680620', '#d8b394', '#96194c', '#e3c0d4', '#54051d'];
+      const bPal = rose ? baubleHexRose : baubleHexIce;
+      c.baubleData.forEach((d, idx) => c.baubleBodyInst.setColorAt(idx, tmp.set(bPal[idx % bPal.length])));
+      if (c.baubleBodyInst.instanceColor) c.baubleBodyInst.instanceColor.needsUpdate = true;
+
+      const dPal = rose ? ['#f2d6e4', '#deb566', '#f2edf0'] : ['#d8ecff', '#dfc06e', '#b6dcff'];
+      c.diamondData.forEach((d, idx) => c.diamondBodyInst.setColorAt(idx, tmp.set(dPal[idx % dPal.length])));
+      if (c.diamondBodyInst.instanceColor) c.diamondBodyInst.instanceColor.needsUpdate = true;
+
+      // 蝴蝶结高定丝绒撞色：正统勃艮第酒红丝绒 × 古董24K真金 × 皇家宝蓝丝绒
+      const bowPal = rose ? ['#5e051d', '#be8e3e', '#8c1744'] : ['#660618', '#b8882e', '#0f3478', '#70081c'];
+      c.bowData.forEach((d, idx) => c.bowRibbonInst.setColorAt(idx, tmp.set(bowPal[idx % bowPal.length])));
+      if (c.bowRibbonInst.instanceColor) c.bowRibbonInst.instanceColor.needsUpdate = true;
+
+      c.matIcicle.color.set(rose ? 0xffe4f3 : 0xdaf2ff);
+    }
+
+    _updateCouture(t, rose, force) {
+      const c = this._couture;
+      if (!c) return;
+      this._applyCouturePalette(rose);
+      if (c.crownStarMesh) c.crownStarMesh.visible = !rose;
+      if (c.crownHeartMesh) c.crownHeartMesh.visible = rose;
+
+      const settledTime = 7.4;
+      if (!force && this._coutureAnimDone && t >= settledTime) return;
+      const d = c.dummy;
+
+      // 珠宝球
+      c.baubleData.forEach((it, i) => {
+        const p = U.clamp((t - it.birth) / 0.85, 0, 1);
+        const s = p <= 0 ? 0.0001 : it.scale * Math.max(0.0001, U.easeOutBack(p));
+        d.position.set(it.x, it.y, it.z);
+        d.rotation.set(it.tiltX, it.yaw, 0);
+        d.scale.setScalar(s);
+        d.updateMatrix();
+        c.baubleBodyInst.setMatrixAt(i, d.matrix);
+        c.baubleCapInst.setMatrixAt(i, d.matrix);
+      });
+      c.baubleBodyInst.instanceMatrix.needsUpdate = c.baubleCapInst.instanceMatrix.needsUpdate = true;
+
+      // 钻石球
+      c.diamondData.forEach((it, i) => {
+        const p = U.clamp((t - it.birth) / 0.85, 0, 1);
+        const s = p <= 0 ? 0.0001 : it.scale * Math.max(0.0001, U.easeOutBack(p));
+        d.position.set(it.x, it.y, it.z);
+        d.rotation.set(0, it.yaw, 0);
+        d.scale.setScalar(s);
+        d.updateMatrix();
+        c.diamondBodyInst.setMatrixAt(i, d.matrix);
+        c.diamondCapInst.setMatrixAt(i, d.matrix);
+      });
+      c.diamondBodyInst.instanceMatrix.needsUpdate = c.diamondCapInst.instanceMatrix.needsUpdate = true;
+
+      // 立体丝绒蝴蝶结（法线朝径向外侧 + 微仰角）
+      c.bowData.forEach((it, i) => {
+        const p = U.clamp((t - it.birth) / 0.90, 0, 1);
+        const s = p <= 0 ? 0.0001 : it.scale * Math.max(0.0001, U.easeOutBack(p));
+        d.position.set(it.x, it.y, it.z);
+        d.rotation.set(0, Math.atan2(it.x, it.z), it.tilt, 'YXZ');
+        d.scale.setScalar(s);
+        d.updateMatrix();
+        c.bowRibbonInst.setMatrixAt(i, d.matrix);
+        c.bowGemInst.setMatrixAt(i, d.matrix);
+      });
+      c.bowRibbonInst.instanceMatrix.needsUpdate = c.bowGemInst.instanceMatrix.needsUpdate = true;
+
+      // 棱面冰棱挂坠
+      c.icicleData.forEach((it, i) => {
+        const p = U.clamp((t - it.birth) / 0.85, 0, 1);
+        const s = p <= 0 ? 0.0001 : it.scale * Math.max(0.0001, U.easeOutBack(p));
+        d.position.set(it.x, it.y, it.z);
+        d.rotation.set(0, it.yaw, 0);
+        d.scale.setScalar(s);
+        d.updateMatrix();
+        c.icicleBodyInst.setMatrixAt(i, d.matrix);
+        c.icicleCapInst.setMatrixAt(i, d.matrix);
+      });
+      c.icicleBodyInst.instanceMatrix.needsUpdate = c.icicleCapInst.instanceMatrix.needsUpdate = true;
+
+      // 24K 金八芒星徽章
+      c.starburstData.forEach((it, i) => {
+        const p = U.clamp((t - it.birth) / 0.85, 0, 1);
+        const s = p <= 0 ? 0.0001 : it.scale * Math.max(0.0001, U.easeOutBack(p));
+        d.position.set(it.x, it.y, it.z);
+        d.rotation.set(0, Math.atan2(it.x, it.z), 0);
+        d.scale.setScalar(s);
+        d.updateMatrix();
+        c.starburstInst.setMatrixAt(i, d.matrix);
+      });
+      c.starburstInst.instanceMatrix.needsUpdate = true;
+
+      // 地面 18 个高定立体丝绸礼盒
+      c.boxes.forEach((bx, i) => {
+        const p = U.clamp((t - bx.birth) / 1.0, 0, 1);
+        const e = U.easeOutBack(p);
+        const sc = p <= 0 ? 0.0001 : Math.max(0.0001, e);
+        const dropY = p <= 0 ? 0 : (1 - U.easeOutCubic(p)) * 1.15;
+        d.position.set(Math.cos(bx.a) * bx.r, 0.015 + dropY, Math.sin(bx.a) * bx.r);
+        d.rotation.set(0, bx.yaw + (1 - p) * 0.45, 0);
+        d.scale.set(bx.w * sc, bx.h * sc, bx.d * sc);
+        d.updateMatrix();
+        c.giftBaseInst.setMatrixAt(i, d.matrix);
+        c.giftRibbonInst.setMatrixAt(i, d.matrix);
+      });
+      c.giftBaseInst.instanceMatrix.needsUpdate = c.giftRibbonInst.instanceMatrix.needsUpdate = true;
+
+      this._coutureAnimDone = (t >= settledTime);
+    }
+
     _buildPost() {
       const gl2 = this.isGL2;
       const ext = this.renderer.extensions;
@@ -746,7 +1031,7 @@
       this.quad.frustumCulled = false;
       this.postScene.add(this.quad);
       const m = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: S.quadVert, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
-      this.matPre = m(S.prefilterFrag, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uThresh: { value: 0.92 } });
+      this.matPre = m(S.prefilterFrag, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uThresh: { value: 1.05 } });
       this.matDown = m(S.downFrag, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } });
       this.matUp = m(S.upFrag, { tLow: { value: null }, tHigh: { value: null }, uTexel: { value: new THREE.Vector2() }, uRadius: { value: 1.0 } });
       this.matComp = m(S.compositeFrag, { tScene: { value: null }, tBloom: { value: null }, uBloom: { value: 0.54 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2() } });
@@ -804,14 +1089,13 @@
       const rose = cfg.color === 'rose';
       this.treeU.uRose.value = rose ? 1 : 0;
       this.ribbonU.uRose.value = rose ? 1 : .24;
-      this.garlandU.uRose.value = rose ? 1 : 0;
       this.glintU.uRose.value = rose ? 1 : 0;
       this.starU.uRose.value = rose ? 1 : 0;
       this.galaxyU.uRose.value = rose ? 1 : 0;
       this.bgMat.uniforms.uRose.value = rose ? 1 : 0;
       this.classicStar.visible = !rose; this.roseHeart.visible = rose;
-      this.ornBalls.visible = this.ornFlakes.visible = this.giftParticles.visible = this.bulbParticles.visible = true;
-      this.matComp.uniforms.uBloom.value = rose ? .60 : .54;
+      this.ornFlakes.visible = this.bulbParticles.visible = true;
+      this.matComp.uniforms.uBloom.value = rose ? .48 : .44;
 
       // V26 高定微俯环绕大片运镜：保持开场全程视角海拔 >= 5.0 保障手机竖屏地面星盘宏伟铺展，t >= 6.0 回归稳态黄金机位
       const warpZoom = cfg.warpZoom || 0;
@@ -877,7 +1161,8 @@
       this.starGroup.position.set(0, H + 0.52 + LIFT, 0);
       this.starGroup.scale.setScalar(U.lerp(0.18, 0.72, Math.max(0.05, crownPop)));
       this.starGroup.rotation.y = rose ? orbit + Math.sin(t * .65) * .16 : Math.sin(t * 0.7) * 0.55;
-      this.starU.uBright.value = U.lerp(1.18, rose ? .84 : .46, U.smooth(T.starForm0, T.starForm1 + 0.6, t));
+      this.starU.uBright.value = U.lerp(1.10, rose ? .62 : .36, U.smooth(T.starForm0, T.starForm1 + 0.6, t));
+      this._updateCouture(t, rose, false);
 
       const fp = this.flareGeo.attributes;
       // 0: 顶饰呼吸柔晕
